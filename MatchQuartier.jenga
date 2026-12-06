@@ -1,0 +1,38 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+# Le Match du Quartier (ANI-2053, sujet AN2-J08) : projets Jenga.
+# Ce fichier s'inclut depuis le workspace du kit Nkentseu, comme NkRef :
+#     with include("<chemin vers>/PROJET_ANI-2053/MatchQuartier.jenga"): pass
+# Les sorties vont dans le Build/ du workspace (chemins depuis %{wks.location}).
+
+from Jenga import *
+from jengaconfig import *
+
+
+# Tests console de la logique : ni fenetre, ni son, ni reseau.
+with project("MatchQuartierTests"):
+    consoleapp()
+    language("C++")
+    cppdialect("C++17")
+    location(".")
+    files(["tests/test_*.cpp"])
+    nkentseudependson(
+        ["NKCore", "NKPlatform"],
+        extra_includes=["regles"],
+    )
+    objdir("%{wks.location}/Build/Obj/%{cfg.buildcfg}-%{cfg.system}/%{prj.name}")
+    targetdir("%{wks.location}/Build/Bin/%{cfg.buildcfg}-%{cfg.system}/%{prj.name}")
+    with filter("system:Windows"):
+        usetoolchain(TC_WINDOWS)
+        defines(["WIN32_LEAN_AND_MEAN", "_UNICODE", "UNICODE"])
+    with filter("system:Linux"):
+        usetoolchain("clang-native")
+        links(["pthread"])
+    with filter("config:Debug"):
+        defines(["_DEBUG"])
+        optimize("Off")
+        symbols(True)
+    with filter("config:Release"):
+        defines(["NDEBUG"])
+        optimize("Speed")
+        symbols(False)
