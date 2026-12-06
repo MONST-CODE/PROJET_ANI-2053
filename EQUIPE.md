@@ -4,7 +4,7 @@ Sujet : **AN2-J08, « Le match du quartier, en réseau »**. Répartition arrêt
 
 | Membre | Matricule | Rôle |
 |---|---|---|
-| SENAT (à compléter : nom complet) | À COMPLÉTER | membre A, « le terrain » |
+| SENAT (YOUBISSI NGATCHEUSSI DAVID) | 25P921 | membre A, « le terrain » |
 | À COMPLÉTER (binôme) | À COMPLÉTER | membre B, « la tribune » |
 
 ## Modules et responsables
