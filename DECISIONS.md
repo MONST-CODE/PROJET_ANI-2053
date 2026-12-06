@@ -1,0 +1,27 @@
+# Décisions
+
+Une décision par semaine au moins : le problème, deux options, le choix, la raison.
+
+## D1 (S1, 06/12/2026) : jouer à deux en réseau local ou sur une même machine
+- **Problème** : le minimum demande deux joueurs ; la consigne permet la même machine si le sujet s'y prête mal
+  ou si le kit ne porte pas NKNetwork.
+- **Option A** : réseau local par NKNetwork ; une machine accueille, l'autre rejoint par son adresse.
+- **Option B** : deux joueurs sur une même machine, au même clavier.
+- **Choix** : A, le réseau local.
+- **Raison** : le sujet J08 est « en réseau » : « chacun derrière sa machine », « l'hôte calcule, l'invité affiche
+  et ne prédit que son footballeur », et son point difficile est l'envoi de onze corps vingt fois par seconde.
+  L'option B retirerait le cœur du sujet. Si NKNetwork manque au kit publié, on revient à B et on l'écrit ici.
+
+## D2 (S1, 06/12/2026) : rendu 2D ou 3D
+- **Problème** : un rendu 3D est tentant, mais le projet est « un jeu 2D sur le moteur » et le sujet dit « vu de dessus ».
+- **Option A** : 3D par NKRenderer.
+- **Option B** : 2D vue de dessus par NKCanvas, soignée (ombres, hauteur du ballon) et optimisée.
+- **Choix** : B.
+- **Raison** : respecter strictement la consigne ; garder le temps pour la logique, le réseau et les tests,
+  qui portent la note.
+
+## D3 (S1, 06/12/2026) : positions en entiers ou en flottants dans `regles/`
+- **Option A** : `float`. **Option B** : entiers (millimètres).
+- **Choix** : B.
+- **Raison** : le rejeu doit être identique à l'octet près (même partie, mêmes entrées) ; les entiers ne dépendent
+  ni du compilateur ni de la machine, et se quantifient sans perte pour le réseau.

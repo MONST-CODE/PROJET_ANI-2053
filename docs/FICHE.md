@@ -1,0 +1,38 @@
+# Fiche du jeu : « Le Match du Quartier »
+
+> Sujet AN2-J08, « Le match du quartier, en réseau ». Fiche arrêtée en S1 (semaine du 30/11/2026).
+> Nom provisoire, à confirmer par l'équipe : un nom original, qui ne reprend aucun jeu existant.
+
+## But
+Deux amis, chacun derrière sa machine, s'affrontent dans un match de quartier à cinq contre cinq, vu de dessus.
+Chaque joueur commande son équipe un footballeur à la fois ; l'ordinateur tient les quatre autres.
+
+## Règles
+- Terrain de quartier vu de dessus, deux buts, deux équipes de cinq (un gardien et quatre joueurs de champ).
+- Le match dure **deux mi-temps** de 3 minutes de jeu ; les équipes changent de côté à la mi-temps.
+- Le joueur humain commande le footballeur actif : se déplacer, passer, tirer, tacler. Une touche donne
+  la main au footballeur de son équipe le plus proche du ballon.
+- Les coéquipiers et le gardien sont tenus par l'ordinateur : chacun garde son poste et suit le ballon.
+- **Un arbitre tenu par l'ordinateur** siffle :
+  - la **touche** quand le ballon sort sur un côté : l'équipe qui n'a pas touché le ballon en dernier relance ;
+  - la **sortie de but** quand le ballon sort derrière un but sans y entrer ;
+  - la **faute** quand un tacle touche le footballeur avant le ballon : **coup franc** à l'endroit de la faute ;
+  - l'**engagement** au début de chaque mi-temps et après chaque but.
+
+## Victoire et défaite
+- À la fin de la deuxième mi-temps, l'équipe qui a marqué le plus de buts gagne ; l'autre perd.
+- À égalité, le match est nul (décision à confirmer : nul accepté, ou tirs au but en extension).
+
+## Le mode à deux
+Deux joueurs **en réseau local** (voir `DECISIONS.md`, D1) : une machine accueille la partie et calcule
+tout ; l'autre la rejoint par son adresse, affiche la partie et ne prédit que son propre footballeur.
+
+## Ce que le sujet J08 ajoute au minimum
+- Des footballeurs animés selon leur direction : course, frappe, tacle, chute.
+- Le sifflet, le choc du ballon, et les cris des spectateurs qui montent quand le ballon approche du but.
+- Un arbitre tenu par l'ordinateur : fautes, coups francs, touches.
+- Dix footballeurs et un ballon partagés en réseau, vingt fois par seconde, en n'envoyant que ce qui a changé.
+
+## Rendu
+2D vue de dessus, dessinée par NKCanvas ; texte par NKFont ; son par NKAudio ; réseau par NKNetwork.
+Aucune autre bibliothèque pour la fenêtre, le dessin, le son ou le réseau.

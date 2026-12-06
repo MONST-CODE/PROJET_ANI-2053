@@ -5,6 +5,14 @@ C++ , NKENTSEU , JENGA
 
 Sur la Plateforme Notre Jeu es le Jeu Numero 8 et es nommmer  **"Le match du quartier, en réseau"** Il consiste a developer un jeu de football unique  cinq contre cinq sur un terrain de quartier vu de dessus ; deux joueurs en réseau commandent chacun son équipe, un footballeur à la fois, et l'ordinateur tient les autres. Le match dure deux mi-temps.
 
+* ### CONSTRUIRE ET LANCER
+
+- Construire : à compléter (version du kit Nkentseu, commande Jenga).
+- Lancer les tests : `tests\lancer_tests.bat` sous Windows, `bash tests/lancer_tests.sh` sous Linux ou Git Bash.
+- Lancer le jeu : à venir (S2).
+- Vidéo : à venir (S6).
+- Documents : `docs/FICHE.md` · `EQUIPE.md` · `DECISIONS.md` · `CREDITS.md` · `journal/`
+
 * ### ROADMAP 
 
 # 📅 Plan de développement semaine par semaine (Sujet J08)
@@ -151,5 +159,3 @@ Sur la Plateforme Notre Jeu es le Jeu Numero 8 et es nommmer  **"Le match du qua
 * **Préparation :**
   * Relire ses propres commits.
   * Réviser les en-têtes `NKNetwork` / `NKCanvas` / `NKAudio` utilisés dans le projet.
-
-
