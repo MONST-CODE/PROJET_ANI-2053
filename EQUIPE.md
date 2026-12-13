@@ -5,7 +5,7 @@ Sujet : **AN2-J08, « Le match du quartier, en réseau »**. Répartition arrêt
 | Membre | Matricule | Rôle |
 |---|---|---|
 | SENAT (YOUBISSI NGATCHEUSSI DAVID) | 25P921 | membre A, « le terrain » |
-| À COMPLÉTER (binôme) | À COMPLÉTER | membre B, « la tribune » |
+| MONST-CODE (NLOMO ONANA BRUNO EDIN ZAMBA I) | 25P937 | membre B, « la tribune » |
 
 ## Modules et responsables
 
