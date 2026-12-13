@@ -25,3 +25,14 @@ Une décision par semaine au moins : le problème, deux options, le choix, la ra
 - **Choix** : B.
 - **Raison** : le rejeu doit être identique à l'octet près (même partie, mêmes entrées) ; les entiers ne dépendent
   ni du compilateur ni de la machine, et se quantifient sans perte pour le réseau.
+
+## D4 (S2, 13/12/2026) : que fait le ballon qui sort du terrain, avant l'arbitre
+- **Problème** : en S2, la passe et le tir envoient le ballon hors du terrain ; l'arbitre (touches, sorties de but)
+  n'arrive qu'en S3. Sans règle, le ballon se perdait hors champ et les tests ne pouvaient plus rien vérifier.
+- **Option A** : écrire tout de suite les touches et les sorties de but.
+- **Option B** : fermer provisoirement le terrain par des murets : le ballon rebondit et perd la moitié de sa vitesse.
+- **Choix** : B, pour S2 seulement.
+- **Raison** : A demande l'arbitre complet (qui relance, d'où, quand le jeu reprend), prévu en S3 avec ses tests.
+  B garde le ballon en jeu, se teste en trois lignes, et sera remplacé par l'arbitre sans toucher au reste :
+  il ne vit que dans `Match::FaireRebondir()`. Un muret de quartier n'est d'ailleurs pas absurde pour le sujet ;
+  on tranchera en S3 entre murets et touches, après l'avoir essayé à l'écran.

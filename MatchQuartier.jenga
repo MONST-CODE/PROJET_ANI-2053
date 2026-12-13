@@ -9,30 +9,34 @@ from Jenga import *
 from jengaconfig import *
 
 
-# Tests console de la logique : ni fenetre, ni son, ni reseau.
-with project("MatchQuartierTests"):
-    consoleapp()
-    language("C++")
-    cppdialect("C++17")
-    location(".")
-    files(["tests/test_*.cpp"])
-    nkentseudependson(
-        ["NKCore", "NKPlatform"],
-        extra_includes=["regles"],
-    )
-    objdir("%{wks.location}/Build/Obj/%{cfg.buildcfg}-%{cfg.system}/%{prj.name}")
-    targetdir("%{wks.location}/Build/Bin/%{cfg.buildcfg}-%{cfg.system}/%{prj.name}")
-    with filter("system:Windows"):
-        usetoolchain(TC_WINDOWS)
-        defines(["WIN32_LEAN_AND_MEAN", "_UNICODE", "UNICODE"])
-    with filter("system:Linux"):
-        usetoolchain("clang-native")
-        links(["pthread"])
-    with filter("config:Debug"):
-        defines(["_DEBUG"])
-        optimize("Off")
-        symbols(True)
-    with filter("config:Release"):
-        defines(["NDEBUG"])
-        optimize("Speed")
-        symbols(False)
+# Un programme console par fichier de test : chacun a son propre main().
+# Ajouter ici le nom de chaque nouveau tests/test_*.cpp.
+TESTS = ["test_dix_pas", "test_passe_tir"]
+
+for test in TESTS:
+    with project("MatchQuartier_" + test):
+        consoleapp()
+        language("C++")
+        cppdialect("C++17")
+        location(".")
+        files(["tests/" + test + ".cpp"])
+        nkentseudependson(
+            ["NKCore", "NKPlatform"],
+            extra_includes=["regles"],
+        )
+        objdir("%{wks.location}/Build/Obj/%{cfg.buildcfg}-%{cfg.system}/%{prj.name}")
+        targetdir("%{wks.location}/Build/Bin/%{cfg.buildcfg}-%{cfg.system}/%{prj.name}")
+        with filter("system:Windows"):
+            usetoolchain(TC_WINDOWS)
+            defines(["WIN32_LEAN_AND_MEAN", "_UNICODE", "UNICODE"])
+        with filter("system:Linux"):
+            usetoolchain("clang-native")
+            links(["pthread"])
+        with filter("config:Debug"):
+            defines(["_DEBUG"])
+            optimize("Off")
+            symbols(True)
+        with filter("config:Release"):
+            defines(["NDEBUG"])
+            optimize("Speed")
+            symbols(False)

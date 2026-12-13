@@ -47,8 +47,10 @@ struct Ballon : Entite {
     i32 z = 0, vz = 0;         // hauteur (mm) : le ballon peut monter
     void AvancerBallon() {
         Avancer();
-        // frottement au sol : 1/32 de la vitesse par pas (entiers, donc rejeu exact)
-        vx -= vx / 32; vy -= vy / 32;
+        // frottement : le ballon perd 1/32 de sa vitesse par pas. Écrit `v * 31 / 32` et non
+        // `v -= v / 32` : la troncature fait alors tomber la vitesse à zéro au lieu de la
+        // laisser bloquée à 31 mm par pas (le ballon ne s'arrêtait jamais).
+        vx = vx * 31 / 32; vy = vy * 31 / 32;
         if (z > 0 || vz > 0) { z += vz; vz -= 10; if (z < 0) { z = 0; vz = -vz / 2; } }
     }
 };
@@ -59,10 +61,48 @@ struct Arbitre : Entite {};
 struct Entree {
     signed char dx = 0, dy = 0;   // -1, 0 ou 1
     bool tir = false;
+    bool passe = false;
+    bool changer = false;         // prendre le coéquipier le plus proche du ballon
 };
+
+// Ce qui s'est passé pendant un pas. L'écran et le son les lisent après Pas() ;
+// la logique ne sait rien d'eux.
+enum class TypeEvenement : unsigned char { Frappe, Passe, Rebond, But, Changement };
+
+struct Evenement {
+    TypeEvenement type;
+    i32 equipe;                   // équipe concernée (-1 si aucune)
+    i32 x, y;                     // où, pour placer le son ou un effet
+};
+
+constexpr i32 MAX_EVENEMENTS = 32;
 
 constexpr i32 VITESSE_COURSE = 100;  // mm par pas = 6 m/s
 constexpr i32 FORCE_TIR      = 400;  // mm par pas
+constexpr i32 FORCE_PASSE    = 250;  // mm par pas
+constexpr i32 LEVEE_TIR      = 60;   // vitesse verticale d'un tir (mm par pas)
+constexpr i32 DEMI_BUT       = 2500; // le but fait 5 m de large
+constexpr i32 PORTEE_PIED    = 800;  // distance à laquelle on touche le ballon
+
+// Racine carrée entière (méthode de Newton) : assez précise pour orienter une passe,
+// et identique sur toutes les machines, contrairement à sqrtf.
+inline i32 RacineEntiere(i32 n) {
+    if (n <= 0) return 0;
+    i32 x = n, y = (x + 1) / 2;
+    while (y < x) { x = y; y = (x + n / x) / 2; }
+    return x;
+}
+
+// Le cran de direction (0..15) d'un déplacement clavier : 0 vers la droite,
+// 4 vers le bas de l'écran, 8 vers la gauche, 12 vers le haut.
+inline i32 CranDirection(i32 dx, i32 dy) {
+    static const i32 crans[3][3] = {
+        {10, 8, 6},   // dx = -1 : haut-gauche, gauche, bas-gauche
+        {12, -1, 4},  // dx =  0 : haut, (immobile), bas
+        {14, 0, 2},   // dx = +1 : haut-droite, droite, bas-droite
+    };
+    return crans[dx + 1][dy + 1];
+}
 
 struct Match {
     Footballeur joueurs[NB_FOOTBALLEURS];
@@ -90,30 +130,86 @@ struct Match {
         arbitre = Arbitre{}; arbitre.y = DEMI_LARGEUR - 1000;
         score[0] = score[1] = 0;
         pas = 0;
+        actif[0] = 4; actif[1] = 9;
+        nbEvenements = 0;
     }
+
+    Evenement evenements[MAX_EVENEMENTS];
+    i32 nbEvenements = 0;
 
     // Un pas de logique, avec l'entrée de chaque humain.
     void Pas(const Entree entrees[2]) {
+        nbEvenements = 0;
         for (i32 e = 0; e < 2; ++e) {
-            Footballeur &f = joueurs[actif[e]];
-            f.vx = entrees[e].dx * VITESSE_COURSE;
-            f.vy = entrees[e].dy * VITESSE_COURSE;
-            f.action = (f.vx || f.vy) ? Action::Course : Action::Arret;
-            if (entrees[e].tir && Proche(f, ballon)) {
-                ballon.vx = (f.equipe == 0 ? 1 : -1) * FORCE_TIR;
-                ballon.vy = 0;
-                f.action = Action::Frappe;
-            }
+            if (entrees[e].changer) ChangerFootballeur(e);
+            AppliquerEntree(joueurs[actif[e]], entrees[e]);
         }
         for (i32 i = 0; i < NB_FOOTBALLEURS; ++i) { joueurs[i].Avancer(); Borner(joueurs[i]); }
         ballon.AvancerBallon();
-        VerifierBut();
+        if (!VerifierBut()) FaireRebondir();
         ++pas;
+    }
+
+    void AppliquerEntree(Footballeur &f, const Entree &entree) {
+        f.vx = entree.dx * VITESSE_COURSE;
+        f.vy = entree.dy * VITESSE_COURSE;
+        f.action = (f.vx || f.vy) ? Action::Course : Action::Arret;
+        if (f.action == Action::Course) f.direction = CranDirection(entree.dx, entree.dy);
+
+        if (!Proche(f, ballon)) return;
+        if (entree.tir) Tirer(f);
+        else if (entree.passe) Passer(f);
+    }
+
+    // Vers le milieu du but adverse, un peu en l'air.
+    void Tirer(Footballeur &f) {
+        const i32 butX = f.equipe == 0 ? DEMI_LONGUEUR : -DEMI_LONGUEUR;
+        LancerBallon(butX - ballon.x, -ballon.y, FORCE_TIR);
+        ballon.vz = LEVEE_TIR;
+        f.action = Action::Frappe;
+        Signaler(TypeEvenement::Frappe, f.equipe, f.x, f.y);
+    }
+
+    // Au sol, vers le coéquipier le plus proche.
+    void Passer(Footballeur &f) {
+        const i32 cible = CoequipierLePlusProche(f.equipe, f.x, f.y, &f);
+        if (cible < 0) return;
+        LancerBallon(joueurs[cible].x - ballon.x, joueurs[cible].y - ballon.y, FORCE_PASSE);
+        f.action = Action::Frappe;
+        Signaler(TypeEvenement::Passe, f.equipe, f.x, f.y);
+    }
+
+    void LancerBallon(i32 dx, i32 dy, i32 force) {
+        const i32 distance = RacineEntiere(dx * dx + dy * dy);
+        if (distance == 0) return;
+        ballon.vx = dx * force / distance;
+        ballon.vy = dy * force / distance;
+    }
+
+    void ChangerFootballeur(i32 equipe) {
+        const i32 nouveau = CoequipierLePlusProche(equipe, ballon.x, ballon.y, &joueurs[actif[equipe]]);
+        if (nouveau < 0) return;
+        joueurs[actif[equipe]].vx = joueurs[actif[equipe]].vy = 0;
+        joueurs[actif[equipe]].action = Action::Arret;
+        actif[equipe] = nouveau;
+        Signaler(TypeEvenement::Changement, equipe, joueurs[nouveau].x, joueurs[nouveau].y);
+    }
+
+    // Le footballeur de l'équipe le plus proche du point (x, y), sauf `exclu`.
+    i32 CoequipierLePlusProche(i32 equipe, i32 x, i32 y, const Footballeur *exclu) const {
+        i32 meilleur = -1, meilleureDistance = 0;
+        for (i32 i = equipe * JOUEURS_PAR_EQUIPE; i < (equipe + 1) * JOUEURS_PAR_EQUIPE; ++i) {
+            if (&joueurs[i] == exclu) continue;
+            const i32 dx = (joueurs[i].x - x) / 10, dy = (joueurs[i].y - y) / 10; // en cm : pas de dépassement
+            const i32 d = dx * dx + dy * dy;
+            if (meilleur < 0 || d < meilleureDistance) { meilleur = i; meilleureDistance = d; }
+        }
+        return meilleur;
     }
 
     static bool Proche(const Entite &a, const Entite &b) {
         const i32 dx = a.x - b.x, dy = a.y - b.y;
-        return dx * dx + dy * dy <= 800 * 800;   // distances au carré : pas de racine
+        return dx * dx + dy * dy <= PORTEE_PIED * PORTEE_PIED;   // distances au carré : pas de racine
     }
     static void Borner(Entite &e) {
         if (e.x < -DEMI_LONGUEUR) e.x = -DEMI_LONGUEUR;
@@ -121,12 +217,45 @@ struct Match {
         if (e.y < -DEMI_LARGEUR)  e.y = -DEMI_LARGEUR;
         if (e.y >  DEMI_LARGEUR)  e.y =  DEMI_LARGEUR;
     }
-    void VerifierBut() {
-        const i32 demiBut = 2500;
-        if (ballon.y > -demiBut && ballon.y < demiBut) {
-            if (ballon.x >  DEMI_LONGUEUR) { ++score[0]; ballon = Ballon{}; }
-            if (ballon.x < -DEMI_LONGUEUR) { ++score[1]; ballon = Ballon{}; }
+
+    // Un but se marque au ras du sol ou sous la barre (2 m). Rend vrai s'il y a eu but.
+    bool VerifierBut() {
+        if (ballon.y <= -DEMI_BUT || ballon.y >= DEMI_BUT || ballon.z > 2000) return false;
+        i32 marqueur = -1;
+        if (ballon.x >  DEMI_LONGUEUR) marqueur = 0;
+        if (ballon.x < -DEMI_LONGUEUR) marqueur = 1;
+        if (marqueur < 0) return false;
+        ++score[marqueur];
+        Signaler(TypeEvenement::But, marqueur, ballon.x, ballon.y);
+        ballon = Ballon{};
+        return true;
+    }
+
+    // En S2, le terrain est fermé par des murets : le ballon rebondit au lieu de sortir.
+    // Les touches et les sorties de but de l'arbitre remplaceront ces rebonds en S3.
+    void FaireRebondir() {
+        bool rebond = false;
+        if (ballon.y < -DEMI_LARGEUR || ballon.y > DEMI_LARGEUR) {
+            ballon.y = ballon.y < 0 ? -DEMI_LARGEUR : DEMI_LARGEUR;
+            ballon.vy = -ballon.vy / 2;
+            rebond = true;
         }
+        if (ballon.x < -DEMI_LONGUEUR || ballon.x > DEMI_LONGUEUR) {
+            ballon.x = ballon.x < 0 ? -DEMI_LONGUEUR : DEMI_LONGUEUR;
+            ballon.vx = -ballon.vx / 2;
+            rebond = true;
+        }
+        if (rebond) Signaler(TypeEvenement::Rebond, -1, ballon.x, ballon.y);
+    }
+
+    void Signaler(TypeEvenement type, i32 equipe, i32 x, i32 y) {
+        if (nbEvenements < MAX_EVENEMENTS) evenements[nbEvenements++] = Evenement{type, equipe, x, y};
+    }
+
+    i32 Compter(TypeEvenement type) const {
+        i32 n = 0;
+        for (i32 i = 0; i < nbEvenements; ++i) if (evenements[i].type == type) ++n;
+        return n;
     }
 
     // Empreinte de l'état : deux états égaux ont la même empreinte (FNV-1a sur les champs).
@@ -141,6 +270,7 @@ struct Match {
         melange(ballon.x); melange(ballon.y); melange(ballon.z);
         melange(ballon.vx); melange(ballon.vy); melange(ballon.vz);
         melange(score[0]); melange(score[1]); melange(pas);
+        melange(actif[0]); melange(actif[1]);
         melange((i32)hasard.etat);
         return h;
     }
