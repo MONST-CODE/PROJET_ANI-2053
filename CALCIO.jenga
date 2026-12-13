@@ -1,0 +1,16 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+# CALCIO - jenga Workspace
+
+from Jenga import*
+with workspace("CALCIO"):
+    configurations(['Debug' , 'Release'])
+    targetoses([TargetOS.WINDOWS])
+    targetarchs([TargetArch.X86_64])
+#configuration entre parentheses tu mets le chemin qui meme a ton kit 
+    useconfig("BRUNO-NKCanvas/NkentseuKit.jenga")
+#Gestion des project ces ici que on enregistre un project
+    with include("MatchQuartier.jenga"):
+        pass
+    
+   
