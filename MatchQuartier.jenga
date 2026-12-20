@@ -11,7 +11,7 @@ from jengaconfig import *
 
 # Un programme console par fichier de test : chacun a son propre main().
 # Ajouter ici le nom de chaque nouveau tests/test_*.cpp.
-TESTS = ["test_dix_pas", "test_passe_tir"]
+TESTS = ["test_dix_pas", "test_passe_tir", "test_match_complet"]
 
 for test in TESTS:
    
@@ -21,10 +21,12 @@ for test in TESTS:
         cppdialect("C++17")
         location(".")
         files(["tests/" + test + ".cpp"])
-    with project("JeuMeme"):
-        consoleapp()
-        language("C++")
-        cppdialect("C++17")
-        location(".")
-        files(["ecran/NkCanvasGUIApp.cpp"])
-        usenkentseukit()
+
+# La fenetre du jeu : un seul projet, hors de la boucle des tests.
+with project("JeuMeme"):
+    consoleapp()
+    language("C++")
+    cppdialect("C++17")
+    location(".")
+    files(["ecran/NkCanvasGUIApp.cpp"])
+    usenkentseukit()

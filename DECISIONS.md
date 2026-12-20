@@ -36,3 +36,19 @@ Une décision par semaine au moins : le problème, deux options, le choix, la ra
   B garde le ballon en jeu, se teste en trois lignes, et sera remplacé par l'arbitre sans toucher au reste :
   il ne vit que dans `Match::FaireRebondir()`. Un muret de quartier n'est d'ailleurs pas absurde pour le sujet ;
   on tranchera en S3 entre murets et touches, après l'avoir essayé à l'écran.
+
+## D5 (S3, 20/12/2026) : murets ou touches
+- **Problème** : D4 laissait ouvert le choix entre les murets provisoires et de vraies sorties de terrain.
+- **Option A** : garder les murets (le ballon rebondit).
+- **Option B** : l'arbitre : touche, corner, sortie de but, relancés par l'équipe qui n'a pas touché le ballon en dernier.
+- **Choix** : B.
+- **Raison** : le sujet demande un arbitre qui siffle « fautes, coups francs, touches ». Les murets enlevaient
+  les touches. Tout tient dans `Match::VerifierSortie()` et `Match::Remettre()`, testés dans `test_match_complet`.
+
+## D6 (S3, 20/12/2026) : durée du match
+- **Problème** : il faut une durée fixe pour la mi-temps, la fin et le test d'un match entier.
+- **Option A** : deux mi-temps de 3 minutes. **Option B** : deux mi-temps de 5 minutes.
+- **Choix** : A, `PAS_PAR_MI_TEMPS` = 3 × 60 × 60 pas.
+- **Raison** : une partie de quartier courte, qu'on peut rejouer plusieurs fois pendant les tests à deux en S5.
+  La valeur est une seule constante : on la changera si les testeurs trouvent le match trop court.
+

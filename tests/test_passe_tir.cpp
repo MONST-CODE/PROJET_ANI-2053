@@ -1,4 +1,4 @@
-// tests/test_passe_tir.cpp : la passe, le tir, les rebonds et le changement de footballeur.
+// tests/test_passe_tir.cpp : la passe, le tir, la touche et le changement de footballeur.
 // Même principe que test_dix_pas : le code de sortie donne le numéro du contrôle qui a échoué.
 #include "../regles/Regles.h"
 
@@ -54,15 +54,18 @@ static i32 ControlerTir() {
     return 0;
 }
 
-static i32 ControlerRebond() {
+// Depuis S3 il n'y a plus de murets (D5) : un ballon qui passe la ligne de côté donne une touche.
+static i32 ControlerTouche() {
     Match m; m.Initialiser(2053u);
     m.ballon.x = 0; m.ballon.y = DEMI_LARGEUR - 200;
     m.ballon.vy = 300;                                      // vers la ligne de touche
-    i32 rebonds = 0;
-    for (i32 i = 0; i < 5; ++i) { m.Pas(RIEN); rebonds += m.Compter(TypeEvenement::Rebond); }
-    if (rebonds != 1) return 21;
-    if (m.ballon.y > DEMI_LARGEUR) return 22;               // jamais hors du terrain
-    if (m.ballon.vy >= 0) return 23;                        // il repart vers l'intérieur
+    m.dernierTouche = 0;                                    // l'équipe 0 l'a envoyé dehors
+    i32 touches = 0;
+    for (i32 i = 0; i < 5; ++i) { m.Pas(RIEN); touches += m.Compter(TypeEvenement::Touche); }
+    if (touches != 1) return 21;
+    if (m.ballon.y != DEMI_LARGEUR || m.ballon.vy != 0) return 22; // posé sur la ligne, arrêté
+    const Footballeur &tireur = m.joueurs[m.actif[1]];
+    if (tireur.equipe != 1 || tireur.x != m.ballon.x || tireur.y != m.ballon.y) return 23; // l'équipe 1 relance
     return 0;
 }
 
@@ -88,7 +91,7 @@ static i32 ControlerArretDuBallon() {
 int main() {
     if (i32 r = ControlerPasse()) return r;
     if (i32 r = ControlerTir()) return r;
-    if (i32 r = ControlerRebond()) return r;
+    if (i32 r = ControlerTouche()) return r;
     if (i32 r = ControlerChangement()) return r;
     if (i32 r = ControlerArretDuBallon()) return r;
     return 0;
