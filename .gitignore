@@ -1,3 +1,6 @@
 Build/
 *.exe
 *.o
+logs/
+reglages_son.txt
+reglages_son.txt.tmp

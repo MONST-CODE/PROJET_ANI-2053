@@ -11,7 +11,11 @@ KIT_JENGA: Any
 KIT_MODULES: Any
 KIT_NAME: Any
 KIT_ROOT: Any
+KIT_SON_RESEAU_MODULES: Any
+KIT_SON_RESEAU_ROOT: Any
+KIT_SON_RESEAU_SYSTEME: Any
 KIT_SYSTEM_LIBS: Any
 KIT_TARGETS: Any
 KIT_WORKSPACE: Any
 def usenkentseukit(*args: Any, **kwargs: Any) -> Any: ...
+def usesonreseau(*args: Any, **kwargs: Any) -> Any: ...
