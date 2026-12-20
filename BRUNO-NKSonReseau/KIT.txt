@@ -1,0 +1,25 @@
+NkSonReseauKit - complement du kit BRUNO-NKCanvas (membre B, 20/12/2026)
+==========================================================================
+
+Pourquoi : le kit BRUNO-NKCanvas (construit le 2026-10-01) ne porte ni NKAudio ni NKNetwork,
+dont le sujet J08 a besoin (son, partie en reseau). Voir DECISIONS.md, D9.
+
+Origine     : moteur Nkentseu sur la machine du membre B (Desktop/Nkentseu),
+              depot git au commit 6fb634fcd (2026-09-10).
+Bibliotheques : Build/Lib/Debug-Windows, construites le 2026-09-27 (meme construction que
+              les bibliotheques de BRUNO-NKCanvas) :
+                  NKAudio.lib    2 909 794 octets
+                  NKMedia.lib    2 820 396 octets
+                  NKNetwork.lib  9 928 716 octets
+En-tetes    : 115 fichiers copies de Kernel/Runtime/NKAudio/src, Kernel/Runtime/NKMedia/src et
+              Kernel/System/NKNetwork/src ; aucun en-tete n'est plus recent que les bibliotheques.
+Configuration : Debug-Windows seulement (comme BRUNO-NKCanvas).
+
+Ordre de lien : NKAudio, NKMedia, NKNetwork, puis les bibliotheques systeme
+              ole32, winmm, avrt (son WASAPI) et ws2_32 (sockets).
+Utilisation : useconfig("BRUNO-NKSonReseau/NkSonReseauKit.jenga") dans CALCIO.jenga, puis
+              usesonreseau() ou usesonreseau(["NKAudio"]) dans un projet.
+
+`jenga kit` n'a pas pu fabriquer ce kit (espace de travail du moteur : « No module named
+'jengaconfig' », puis « 'appurl' is not defined ») : il a ete assemble a la main, sur le modele
+du kit de l'exercice chapitre-06.

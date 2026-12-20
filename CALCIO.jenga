@@ -9,6 +9,8 @@ with workspace("CALCIO"):
     targetarchs([TargetArch.X86_64])
 #configuration entre parentheses tu mets le chemin qui meme a ton kit 
     useconfig("BRUNO-NKCanvas/NkentseuKit.jenga")
+#Le kit NKCanvas ne porte ni le son ni le reseau : on charge aussi leur complement (S3)
+    useconfig("BRUNO-NKSonReseau/NkSonReseauKit.jenga")
 #Gestion des project ces ici que on enregistre un project
     with include("MatchQuartier.jenga"):
         pass

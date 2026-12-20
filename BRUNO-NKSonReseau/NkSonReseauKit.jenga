@@ -1,0 +1,52 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+# =============================================================================
+# NkSonReseauKit.jenga : le complement du kit BRUNO-NKCanvas pour CALCIO.
+#
+# Le kit NKCanvas (BRUNO-NKCanvas/KIT.txt) ne porte ni NKAudio ni NKNetwork.
+# Ce dossier ajoute les trois modules qui manquent, tires de la MEME
+# construction du moteur que le kit NKCanvas (bibliotheques du 2026-09-27,
+# Build/Lib/Debug-Windows du depot Nkentseu) : les en-tetes ont ete copies
+# de Kernel/ et aucun n'est plus recent que les bibliotheques.
+#
+#     NKAudio   : moteur de son (sifflet, bruitages, foule)
+#     NKMedia   : decodeurs dont NKAudio a besoin (WAV, OGG...)
+#     NKNetwork : transport UDP fiable ou non (NkConnectionManager)
+#
+# Les modules de base (NKCore, NKContainers, NKThreading...) viennent du kit
+# NKCanvas : on charge donc LES DEUX kits, comme au chapitre 06 :
+#
+#     useconfig("BRUNO-NKCanvas/NkentseuKit.jenga")
+#     useconfig("BRUNO-NKSonReseau/NkSonReseauKit.jenga")
+#
+# puis, dans le projet, usesonreseau() AVANT usenkentseukit() : l'editeur de
+# liens lit les archives dans l'ordre (les plus dependantes d'abord).
+# =============================================================================
+
+from pathlib import Path as _Path
+
+KIT_SON_RESEAU_ROOT = str(_Path(__file__).resolve().parent).replace("\\", "/")
+
+# Ordre de lien : du plus dependant au plus fondamental.
+KIT_SON_RESEAU_MODULES = ["NKAudio", "NKMedia", "NKNetwork"]
+
+# Bibliotheques du systeme : NKAudio (WASAPI) et NKNetwork (Winsock).
+KIT_SON_RESEAU_SYSTEME = ["ole32", "winmm", "avrt", "ws2_32"]
+
+
+def usesonreseau(modules=None):
+    """Lie le projet a NKAudio, NKMedia et NKNetwork.
+
+    modules : sous-liste voulue (par defaut les trois). NKAudio tire NKMedia.
+    """
+    voulus = list(modules or KIT_SON_RESEAU_MODULES)
+    if "NKAudio" in voulus and "NKMedia" not in voulus:
+        voulus.append("NKMedia")
+    selection = [m for m in KIT_SON_RESEAU_MODULES if m in voulus]
+
+    includedirs([KIT_SON_RESEAU_ROOT + "/include"])
+
+    with filter("system:Windows && configurations:Debug"):
+        libdirs([KIT_SON_RESEAU_ROOT + "/lib/Debug-Windows"])
+        links([KIT_SON_RESEAU_ROOT + "/lib/Debug-Windows/" + m + ".lib" for m in selection])
+        links(KIT_SON_RESEAU_SYSTEME)
