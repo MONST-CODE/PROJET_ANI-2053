@@ -11,7 +11,8 @@ from jengaconfig import *
 
 # Un programme console par fichier de test : chacun a son propre main().
 # Ajouter ici le nom de chaque nouveau tests/test_*.cpp.
-TESTS = ["test_dix_pas", "test_passe_tir", "test_match_complet"]
+TESTS = ["test_dix_pas", "test_passe_tir", "test_match_complet",
+         "test_messages_reseau", "test_prediction", "test_animation", "test_son"]
 
 for test in TESTS:
    
@@ -23,10 +24,45 @@ for test in TESTS:
         files(["tests/" + test + ".cpp"])
 
 # La fenetre du jeu : un seul projet, hors de la boucle des tests.
+# ecran/ (NKCanvas), son/ (NKAudio) et reseau/ (NKNetwork + un fil NKThreading) : membre B.
+# usesonreseau() AVANT usenkentseukit() : l'editeur de liens lit les archives dans l'ordre.
 with project("JeuMeme"):
     consoleapp()
     language("C++")
     cppdialect("C++17")
     location(".")
-    files(["ecran/NkCanvasGUIApp.cpp"])
+    files(["ecran/*.cpp", "son/*.cpp", "reseau/*.cpp"])
+    usesonreseau()
+    usenkentseukit()
+    # Le rendu DX11 de NKCanvas compile ses shaders au lancement (D3DCompile) : la liste
+    # du kit NKCanvas oublie cette bibliotheque systeme, on l'ajoute ici.
+    links(["d3dcompiler"])
+
+# L'essai NKNetwork de S1 : deux programmes qui s'envoient un message.
+with project("Essai_Reseau"):
+    consoleapp()
+    language("C++")
+    cppdialect("C++17")
+    location(".")
+    files(["essais/essai_reseau.cpp"])
+    usesonreseau(["NKNetwork"])
+    usenkentseukit()
+
+# Les outils qui fabriquent nos ressources : planches d'images (NKImage) et sons (NKAudio).
+# A lancer depuis la racine du depot ; ils ecrivent dans ressources/.
+with project("Outil_Planches"):
+    consoleapp()
+    language("C++")
+    cppdialect("C++17")
+    location(".")
+    files(["outils/fabrique_planches.cpp"])
+    usenkentseukit()
+
+with project("Outil_Sons"):
+    consoleapp()
+    language("C++")
+    cppdialect("C++17")
+    location(".")
+    files(["outils/fabrique_sons.cpp"])
+    usesonreseau(["NKAudio"])
     usenkentseukit()
