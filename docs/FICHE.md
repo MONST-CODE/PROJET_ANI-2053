@@ -1,7 +1,7 @@
 # Fiche du jeu : « Le Match du Quartier »
 
 > Sujet AN2-J08, « Le match du quartier, en réseau ». Fiche arrêtée en S1 (semaine du 30/11/2026).
-> Nom provisoire, à confirmer par l'équipe : un nom original, qui ne reprend aucun jeu existant.
+> Nom du jeu : **CALCIO**, choisi en S2 (13/12/2026, voir `journal/25P937.md`).
 
 ## But
 Deux amis, chacun derrière sa machine, s'affrontent dans un match de quartier à cinq contre cinq, vu de dessus.
@@ -36,3 +36,9 @@ tout ; l'autre la rejoint par son adresse, affiche la partie et ne prédit que s
 ## Rendu
 2D vue de dessus, dessinée par NKCanvas ; texte par NKFont ; son par NKAudio ; réseau par NKNetwork.
 Aucune autre bibliothèque pour la fenêtre, le dessin, le son ou le réseau.
+
+## Commandes (S3, 20/12/2026)
+- Courir : flèches, ou ZQSD sur un clavier AZERTY (les mêmes touches physiques que WASD en QWERTY).
+- `J` passe · `K` ou Espace tir · `L` tacle · `H` donner la main au footballeur le plus proche du ballon.
+- `F5` couper le son · `F6` / `F7` baisser / monter le volume (enregistrés) · `F3` mesures · Échap menu.
+- Le footballeur commandé porte un anneau et une flèche à la couleur de son équipe.

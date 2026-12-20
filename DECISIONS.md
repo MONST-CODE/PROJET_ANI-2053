@@ -52,3 +52,53 @@ Une décision par semaine au moins : le problème, deux options, le choix, la ra
 - **Raison** : une partie de quartier courte, qu'on peut rejouer plusieurs fois pendant les tests à deux en S5.
   La valeur est une seule constante : on la changera si les testeurs trouvent le match trop court.
 
+
+## D7 (S2, prise en retard le 20/12/2026) : d'où viennent les images des footballeurs
+- **Problème** : `ecran/` a besoin de planches (course, frappe, tacle, chute, dans quatre directions) pour deux
+  équipes, deux gardiens et l'arbitre, avec une licence claire (`CREDITS.md`) et un jeu original.
+- **Option A** : des planches libres trouvées en ligne. **Option B** : les fabriquer par un programme à nous,
+  `outils/fabrique_planches.cpp`, qui dessine chaque pose et écrit les PNG par NKImage.
+- **Choix** : B.
+- **Raison** : aucune licence à vérifier, un style unique pour tous les corps, et une tenue de plus se fait en
+  une ligne (`Tenue`). Le programme est déterministe : relancé, il redonne les mêmes fichiers. Même choix pour
+  les sons (`outils/fabrique_sons.cpp`). Les images sont simples ; on pourra les retoucher en S5 si les
+  testeurs ne distinguent pas les équipes.
+
+## D8 (S3, 20/12/2026) : instantané complet ou delta sur référence acquittée
+- **Problème** : le sujet veut « dix footballeurs et un ballon partagés vingt fois par seconde, en n'envoyant que
+  ce qui a changé ». Il faut jouer à deux dès S3, avant que le codec delta (tâche S3 du membre A) existe.
+- **Option A** : un instantané complet et sans perte (139 octets), vingt fois par seconde, en non fiable : un
+  instantané perdu est remplacé 50 ms plus tard. **Option B** : attendre le delta.
+- **Choix** : A maintenant ; le delta remplacera `EcrireInstantane` sans toucher au reste.
+- **Raison** : mesuré (`MESURES.md`) : **2 787 o/s** de l'hôte vers l'invité, 841 o/s dans l'autre sens. C'est
+  peu pour un réseau local, et cela fixe la référence : le delta devra faire mieux que 2 780 o/s utiles, mesure à
+  l'appui. Chaque message d'entrées porte déjà le numéro du dernier instantané reçu : l'acquittement dont le
+  delta aura besoin est en place.
+
+## D9 (S3, 20/12/2026) : le kit n'a ni NKAudio ni NKNetwork
+- **Problème** : D1 disait de revenir à une seule machine si NKNetwork manquait au kit. Il manque au kit
+  `BRUNO-NKCanvas`, comme NKAudio.
+- **Option A** : jouer sur une seule machine, sans son. **Option B** : compléter le kit avec ces modules, pris
+  dans la même construction du moteur (27/09/2026), dans un second dossier `BRUNO-NKSonReseau`.
+- **Choix** : B.
+- **Raison** : on garde le cœur du sujet (le réseau) et le son qu'il exige, avec uniquement le moteur. Le
+  complément vient de la même construction que le kit, ce qui évite un mélange de versions ; son origine est
+  écrite dans `BRUNO-NKSonReseau/KIT.txt`. Le même montage (deux `useconfig`) servait déjà au chapitre 06.
+
+## D10 (S4, prise en avance le 20/12/2026) : quand déclarer l'autre joueur parti
+- **Problème** : essai de fermeture brutale : NKNetwork ne déclare un pair perdu qu'après 10 s (`kNkTimeoutMs`),
+  mesuré à 12,1 s et 12,2 s. Pendant ce temps le match continue face à personne.
+- **Option A** : attendre le moteur. **Option B** : un délai de silence propre au jeu : 3 s sans aucun message.
+- **Choix** : B, `DELAI_SILENCE_S` = 3 s.
+- **Raison** : en match, l'hôte reçoit 60 messages par seconde et l'invité 20 : trois secondes de silence, c'est au
+  moins 60 messages perdus d'affilée. Mesuré ensuite entre 3,40 et 3,48 s (six essais). Le temps est ajouté avant
+  la lecture des messages : une fenêtre qu'on déplace (boucle gelée) ne coupe pas la partie.
+
+## D11 (S4, prise en avance le 20/12/2026) : quand fabriquer les glyphes de la police
+- **Problème** : mesuré : la première image du match prenait 151 à 155 ms. La police Inter fabrique les glyphes
+  d'une taille la première fois qu'on l'écrit, et le match emploie des tailles que le menu n'emploie pas.
+- **Option A** : laisser faire (un à-coup au coup d'envoi). **Option B** : fabriquer pendant le chargement les
+  glyphes de toutes les tailles du jeu.
+- **Choix** : B.
+- **Raison** : l'à-coup tombe au pire moment (le coup d'envoi), alors que pendant l'écran de chargement il ne gêne
+  personne. Coût mesuré : environ 465 ms de plus au chargement ; plus aucune image du match au-delà de 33 ms.

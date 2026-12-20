@@ -1,0 +1,88 @@
+# Mesures
+
+Chaque chiffre ici a été mesuré, jamais estimé. Pour chacun : la machine, la méthode, la date.
+Les lignes brutes écrites par le jeu sont dans `mesures/` (une ligne par lancement).
+
+## Machine du membre B (25P937)
+- Processeur Intel Core i7-10875H (2,30 GHz), 31,6 Go de mémoire.
+- Cartes graphiques NVIDIA Quadro RTX 3000 et Intel UHD Graphics (portable).
+- Windows 11 Professionnel. Rendu NKCanvas **DirectX 11**.
+- Construction **Debug** : le kit `BRUNO-NKCanvas` n'existe qu'en Debug-Windows. Les mesures de S6 se
+  referont en Release.
+
+## Comment le jeu mesure
+- **Temps d'image** : dans `OnUpdate`, un `NkChrono` donne la durée entre deux images ; `MesureImage`
+  (`ecran/Animation.h`, testée par `test_animation`) en tire la moyenne, le pire, et le nombre d'images au-delà
+  de 16 ms et de 33 ms. La mesure repart à zéro au coup d'envoi : c'est le temps d'image **du match**.
+- **Chargement** : durée du fil de chargement (six PNG, neuf WAV), puis durée de l'envoi à la carte graphique
+  dans le fil du jeu (textures et préparation des glyphes de la police).
+- **Octets/s** : les octets **utiles** comptés par `reseau/Transport` (nos messages, sans les en-têtes de
+  NKNetwork ni d'UDP), moyennés sur chaque seconde de match.
+- **Aller-retour** : l'invité envoie un ping par seconde avec son heure ; l'hôte le renvoie tel quel.
+- Lancements : `JeuMeme seul --auto --mesure 1800`, et `JeuMeme hote --auto --mesure 4200` puis, 2 s
+  après, `JeuMeme invite 127.0.0.1 --auto --mesure 3600`. `--auto` : un joueur automatique tient le clavier
+  (il court vers le ballon, tire, passe, tacle et change de footballeur à intervalles fixes), pour que deux
+  lancements jouent la même chose. `--f3` affiche ces mesures en jeu ; F3 aussi.
+
+## S2-S3 : temps d'image (20/12/2026, membre B)
+
+| Lancement | Images | Moyenne | Pire | > 33 ms |
+| :--- | ---: | ---: | ---: | ---: |
+| seul, 1 | 1 797 | 16,81 ms | 24,41 ms | 0 |
+| seul, 2 | 1 797 | 16,82 ms | 25,15 ms | 0 |
+| seul, 3 | 1 797 | 16,80 ms | 30,68 ms | 0 |
+| hôte (60 s de match) | 3 602 | 16,84 ms | 19,18 ms | 0 |
+| invité (60 s de match) | 3 568 | 16,88 ms | 24,83 ms | 0 |
+
+- La moyenne colle à 16,7 ms : l'image est cadencée par l'écran (60 Hz). Le compteur « au-delà de 16 ms »
+  (1 043 à 2 360 images) ne dit donc rien ici : une image de 16,8 ms est une image normale à 60 Hz.
+  Il servira en Release, sur une machine plus faible.
+- **Ce qu'on a corrigé grâce à la mesure** : avant le 20/12, la première image du match prenait
+  **151 à 155 ms** (2 lancements), à cause de la police qui fabrique ses glyphes à la première demande de
+  chaque taille. Ils sont maintenant fabriqués pendant l'écran de chargement : aucune image du match ne
+  dépasse 33 ms (5 lancements ci-dessus). Voir D11.
+
+## S4 : chargement dans un fil (20/12/2026, membre B)
+
+| Lancement | Fil de chargement (6 PNG + 9 WAV) | Fil du jeu : textures + glyphes |
+| :--- | ---: | ---: |
+| seul 1 / 2 / 3 | 17,2 / 15,3 / 13,9 ms | 475,7 / 490,1 / 472,2 ms |
+| hôte / invité | 13,9 / 14,6 ms | 462,4 / 459,1 ms |
+
+- Sans la préparation des glyphes, l'envoi des textures seul prend 4,8 ms (2 lancements) : les ~465 ms
+  restants sont les glyphes, payés une fois pendant l'écran « Chargement… » au lieu du coup d'envoi.
+
+## S3 : réseau, instantané complet (20/12/2026, membre B, **boucle locale** 127.0.0.1)
+
+| Sens | Mesuré | Calcul |
+| :--- | ---: | :--- |
+| hôte → invité | 2 787 o/s | 20 instantanés/s × 139 o = 2 780 o/s, plus les événements et les pongs |
+| invité → hôte | 841 o/s | 60 messages d'entrées/s × 14 o = 840 o/s, plus un ping/s |
+
+- Instantanés reçus par l'invité : 1 205 pour 3 621 pas joués (60,4 s) : 20 par seconde, **aucune perte**
+  (boucle locale : on ne peut rien conclure sur les pertes d'un vrai réseau).
+- Aller-retour mesuré par l'invité : **moyenne 37,5 ms, pire 54,0 ms** (59 pings). En boucle locale, ce n'est
+  pas la latence d'un réseau : c'est l'attente des boucles. Le ping part à l'image suivante (jusqu'à 16,7 ms),
+  le fil de NKNetwork tourne toutes les 16 ms de chaque côté, et le pong est lu à l'image suivante de l'invité.
+  La vraie mesure sur deux machines reste à faire (S5-S6).
+- Essai NKNetwork de S1 (`Essai_Reseau`, 20/12) : un message fiable et sa réponse en 314 ms, juste après la
+  connexion, sur la même machine.
+
+## S4 : fermeture brutale (20/12/2026, membre B, boucle locale, trois essais chacun)
+Méthode : hôte et invité en match (joueurs automatiques), puis `Stop-Process -Force` sur l'un des deux après
+8 s ; on chronomètre jusqu'à la fin du processus de l'autre (qui revient au menu, écrit ses mesures et quitte).
+
+| Cas | Avant (délai du moteur seul) | Après (délai de silence de 3 s, D10) |
+| :--- | ---: | ---: |
+| hôte tué : l'invité s'en aperçoit en | 12 110 ms | 3 444 / 3 402 / 3 464 ms |
+| invité tué : l'hôte s'en aperçoit en | 12 210 ms | 3 452 / 3 411 / 3 476 ms |
+| l'invité quitte normalement (« au revoir ») | 3 286 ms (l'adieu n'arrivait pas) | l'hôte a fini avant le processus de l'invité, 3 fois sur 3 |
+
+- Le message « au revoir » partait de `Transport::Arreter()` par un appel direct à NKNetwork et n'arrivait
+  jamais : l'hôte attendait la fin du délai de silence. Il passe maintenant par le fil réseau, comme les autres
+  messages (mesuré à 187-227 ms avant le dernier réglage, puis plus rapide que la fermeture de l'invité).
+- **Ce qui est perdu** : le match en cours (score, temps de jeu) ; la sauvegarde de la partie est la tâche S4 du
+  membre A, pas encore faite.
+- **Ce qui ne l'est pas** : les réglages du son. Essai : volume 8 → 5 et son coupé (vraies touches F6, F6, F6,
+  F5), processus tué ; au relancement, le journal dit `[Son] Reglages relus : volume 5/10, muet 1.`
+  Le fichier est écrit à chaque changement (écriture dans `.tmp` puis remplacement).
