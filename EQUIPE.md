@@ -13,6 +13,9 @@ Sujet : **AN2-J08, « Le match du quartier, en réseau »**. Répartition arrêt
 |---|---|---|
 | `regles/` : match, entités (footballeur, gardien, ballon, arbitre), pas fixe | A | B |
 | `regles/` : IA des coéquipiers, arbitre (touches, fautes, coups francs) | A | B |
+| `ia/` : l'adversaire tenu par l'ordinateur, cinq niveaux (ajouté en S5) | B | A |
+| `effet/` : physique, jauge, noms, plan de jeu, partenaires et gardiens (ajouté en S5, hors sujet ; à voir ensemble, D18) | B | A |
+| `manettes/` : manettes PlayStation, Xbox et USB, écran de réglage (ajouté en S5, D19) | B | A |
 | `reseau/` codec : instantanés et deltas, test des pertes | A | B |
 | Sauvegarde et `FORMAT.md` | A | B |
 | `reseau/` transport : NKNetwork, fil NKThreading, prédiction de l'invité, latence | B | A |

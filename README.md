@@ -14,12 +14,17 @@ Sur la Plateforme Notre Jeu es le Jeu Numero 8 et es nommmer  **"Le match du qua
 - **Lancer les tests** : `tests\lancer_tests.bat` sous Windows, `bash tests/lancer_tests.sh` sous Linux ou Git Bash.
 - **Lancer le jeu** : `jenga run JeuMeme`, ou `Build\Bin\Debug-Windows\JeuMeme\JeuMeme.exe` depuis la racine
   (le jeu cherche `ressources/` dans le dossier courant et ses parents).
-  - Menu : `1` jouer seul (entraînement), `2` accueillir une partie (hôte), `3` rejoindre (taper l'adresse affichée
-    par l'hôte), `4` comment jouer.
-  - Direct : `JeuMeme seul`, `JeuMeme hote`, `JeuMeme invite 192.168.1.12` (port UDP 7853, à autoriser dans le
+  - Menu : `1` jouer contre la machine (niveaux 1 à 5, 0 pour l'entraînement), `2` accueillir une partie (hôte), `3` rejoindre (taper l'adresse affichée
+    par l'hôte), `4` comment jouer, `5` manettes. Ou les flèches et Entrée.
+  - Direct : `JeuMeme machine 3` (niveau 1 à 5), `JeuMeme seul`, `JeuMeme hote`, `JeuMeme invite 192.168.1.12` (port UDP 7853, à autoriser dans le
     pare-feu de l'hôte).
-  - Touches : flèches ou ZQSD (WASD en QWERTY) pour courir, `J` passe, `K` ou Espace tir, `L` tacle, `H` changer de
-    footballeur, `F5` couper le son, `F6`/`F7` volume, `F3` mesures, Échap menu.
+  - Touches : flèches ou ZQSD (WASD en QWERTY) pour courir, Maj sprint, `J` passe, `I` passe en l'air, `K` ou Espace tir (tenir pour charger la jauge), `L` tacle,
+    `P` plan de jeu, `T` consigne en attaque, `G` consigne en défense, `H` changer de
+    footballeur, `F5` couper le son, `F6`/`F7` volume, `F3` mesures, `F11` plein écran, `C` caméra proche ou terrain entier, Échap pause.
+  - Penalty : une faute dans la surface. Haut ou bas choisit le côté, pour tirer comme pour faire plonger son gardien (D20).
+    Pour l'essayer : `JeuMeme machine 3 --penalty 0` (Rouges) ou `1` (Bleus).
+  - Manettes : de la PS1 (adaptateur USB) à la PS5, Xbox, USB. Croix ou A passe, Rond ou B en l'air (tacle en défense), Carré ou X tir,
+    Triangle ou Y tacle, L1 changer, R1 sprint, L2 et R2 consignes, Select plan, Start pause. Tout se change dans `5` manettes (D19).
   - Mesures : `JeuMeme seul --auto --mesure 1800` joue seul 1 800 images et écrit `mesures/` (voir `MESURES.md`).
 - **Zip pour jouer ailleurs** : `jenga package --platform windows --type zip --config Debug --project JeuMeme` donne
   `dist/JeuMeme.zip`, sans rien à installer (Windows 10 ou 11, 64 bits). Essais avec des joueurs : `docs/TESTS.md`.

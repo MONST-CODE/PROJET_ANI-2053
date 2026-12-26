@@ -121,3 +121,81 @@ Une décision par semaine au moins : le problème, deux options, le choix, la ra
 - **Raison** : la diffusion est souvent bloquée par le Wi-Fi d'une école et par le pare-feu, et ajoute un message au
   protocole juste avant les essais. B tient dans `reseau/Adresses.h`, pur et testé : l'adresse la plus probable
   en grand, les autres en petit. À revoir si les testeurs se trompent en la tapant.
+
+## D14 (S5, 26/12/2026) : comment l'ordinateur joue l'équipe bleue
+- **Problème** : en mode seul, l'équipe bleue ne bougeait pas. On veut un adversaire, avec cinq niveaux.
+- **Option A** : l'écrire dans `regles/`, avec l'IA des coéquipiers. **Option B** : un module à part, `ia/`, qui lit
+  le match et rend une `Entree`, comme le clavier d'un deuxième joueur.
+- **Choix** : B.
+- **Raison** : l'ordinateur ne peut pas tricher (mêmes gestes, même vitesse que l'humain), `regles/` ne change pas,
+  et l'IA des coéquipiers (membre A) s'ajoutera sans conflit. Le niveau ne change que son comportement : réaction,
+  pauses, hésitation, mauvais choix, anticipation. Après son but, il laisse l'autre engager : sans cette règle, le
+  meilleur niveau marquait 168 buts par match contre une équipe immobile.
+
+## D15 (S5, 26/12/2026) : que montre une fenêtre agrandie
+- **Problème** : agrandie, la fenêtre gardait le jeu à sa taille de départ dans un coin.
+- **Option A** : montrer plus de terrain. **Option B** : agrandir tout le jeu, sans le déformer, avec des bandes si
+  les proportions diffèrent (`NK_FIT_LETTERBOX` de NKCanvas).
+- **Choix** : B.
+- **Raison** : le terrain tient déjà en entier, il n'y a rien de plus à montrer, et en réseau les deux joueurs voient
+  la même chose quelle que soit leur fenêtre. Taille minimale : 854 x 480 pixels de jeu.
+
+## D16 (S5, 26/12/2026) : comment aider l'humain à commander son équipe (remplacée le jour même par D18)
+- **Problème** : on ne tenait qu'un footballeur, souvent loin du ballon. Dans une partie jouée le 26/12 à 16 h 08
+  (`seances/`), 15 tirs sur 22 n'ont rien fait, et ni la passe ni le changement n'ont servi une seule fois.
+- **Option A** : changer `regles/` (portée du pied, ballon collé). **Option B** : une couche entre le clavier et la
+  logique, `ia/Assistance.h`, qui rend une `Entree` ordinaire.
+- **Choix** : B.
+- **Raison** : le sujet demande « un footballeur à la fois », et B le respecte : le jeu donne le mieux placé, garde
+  0,5 s un tir ou une passe demandés trop tôt, et fait arrêter la passe par celui qui la reçoit. `regles/` et le
+  protocole ne changent pas. En réseau, l'hôte applique la même aide aux deux joueurs. Elle se coupe (pause, 4).
+- **Limite** : les footballeurs que personne ne commande restent immobiles. C'est l'IA des coéquipiers (membre A).
+- **Suite** : `ia/Assistance.h` a été retirée ; ses trois idées sont reprises dans `effet/Jeu.h` (D18).
+
+## D17 (S5, 26/12/2026) : ce que montre la caméra
+- **Problème** : le terrain entier à l'écran rend les footballeurs petits et l'action lointaine.
+- **Option A** : garder le terrain entier. **Option B** : une caméra qui suit, avec un radar.
+- **Choix** : B, et la touche `C` revient à A.
+- **Raison** : toujours en 2D vue de dessus, mais 1,45 fois plus près. La caméra garde à l'écran le ballon et le
+  footballeur commandé, et recule jusqu'au terrain entier s'ils sont loin l'un de l'autre. Le ralenti des buts et la
+  pause n'existent que seul : à deux, arrêter l'hôte ferait croire à l'invité qu'il est parti.
+
+## D18 (S5, 26/12/2026) : où mettre la physique, la jauge et le plan de jeu
+- **Problème** : on voulait un vrai football (élan, chocs, jauge de tir, partenaires qui bougent, consignes), et le
+  sujet ne le demande pas. `regles/` appartient au membre A et n'a rien de tout cela.
+- **Option A** : l'écrire dans `regles/`. **Option B** : un dossier à part, `effet/`, qui se pose autour de `Match::Pas`.
+- **Choix** : B.
+- **Raison** : on voit d'un coup d'œil ce que nous avons ajouté, `regles/` reste l'arbitre et ne change pas d'une
+  ligne. `effet/` donne leurs vitesses aux corps et au ballon, laisse `regles/` jouer son pas, puis règle la frappe et
+  les chocs. Il reste pur (sauf `Affichage`) : `tests/test_effet.cpp` le vérifie sans écran.
+- **Conséquences** : le protocole passe en version 2 (sprint, passe en l'air, plan, état) ; un ancien jeu ne peut pas
+  rejoindre un nouveau. L'invité prédit avec `effet/Prediction.h` ; `reseau/Prediction.h` (S4) n'est plus appelée par le jeu.
+- **À décider avec le membre A** : `effet/` fait bouger les partenaires et les gardiens, ce qui était prévu dans
+  `regles/`. Si son IA arrive, il faudra choisir laquelle garder ; `Jeu::Decider` est l'endroit à brancher.
+
+## D19 (S5, 26/12/2026) : comment jouer avec n'importe quelle manette
+- **Problème** : le moteur numérote les boutons de toutes les manettes comme ceux d'une Xbox. Sur une PS4, Croix serait
+  lue comme Rond ; sur un adaptateur PS1, tout serait mélangé.
+- **Option A** : lire les manettes nous-mêmes avec DirectInput et la base de données de SDL. **Option B** : rester sur
+  `NkGamepads()`, prendre ses valeurs brutes et les traduire avec une petite table à nous.
+- **Choix** : B, dans un dossier à part, `manettes/`.
+- **Raison** : le sujet n'autorise que le moteur. La table connaît 17 modèles (adaptateurs PS1 et PS2, PS3, PS4, PS5,
+  Switch Pro, manettes USB) ; toutes les Xbox se règlent seules. Une manette inconnue reçoit la disposition la plus
+  répandue, et le joueur peut lui montrer ses boutons un par un. Tout se change dans l'écran « Manettes ».
+- **Essayé en vrai** : une manette USB `0079:0006`. Les autres modèles n'ont été essayés qu'avec une fausse manette
+  (`--manette`), qui envoie ce que le moteur enverrait.
+- **Défauts du moteur trouvés** : il échange la marque et le modèle, donc il montre aussi les Xbox deux fois (contourné
+  dans `Manette.h`) ; et la croix des manettes autres que Xbox perd ses diagonales (pas de contournement : prendre le
+  stick). La correction est proposée dans `moteur/NkWin32Gamepad-VidPid-Croix.diff`, pas appliquée.
+- **Limites** : vibrations sur Xbox seulement ; une manette autre que Xbox branchée en plein match n'est vue qu'en pause.
+
+## D20 (S5, 26/12/2026) : que devient une faute dans la surface
+- **Problème** : `regles/` siffle un coup franc partout. À trois mètres du but, avec tout le monde devant, il ne vaut rien :
+  défendre en fauchant devenait une bonne idée.
+- **Option A** : garder le coup franc. **Option B** : un penalty, joué par `effet/`.
+- **Choix** : B.
+- **Raison** : `regles/` (membre A) ne change pas : elle siffle la faute et dit où, `effet/` regarde si c'est dans la
+  surface. Le ballon va au point, à 4 m ; le meilleur tireur s'avance, les autres sortent. À cette distance un gardien
+  n'a pas le temps de voir partir le ballon : il choisit un côté. Le joueur qui défend le choisit avec haut ou bas.
+- **Réglé en mesurant** : le premier gardien arrêtait tout du bon côté (0 but sur 200). Voir `MESURES.md`.
+- **À décider avec le membre A** : les tirs au but en cas d'égalité (notés « en extension » dans la fiche).

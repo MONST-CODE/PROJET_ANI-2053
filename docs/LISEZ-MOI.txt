@@ -8,19 +8,40 @@ LANCER
   « Informations complémentaires », puis « Exécuter quand même ».
   Une fenêtre noire s'ouvre avec le jeu : c'est son journal, il ne faut pas la fermer.
 
+JOUER SEUL
+  Touche 1, puis un niveau de 1 (Débutant) à 5 (Légende).
+
 JOUER A DEUX (deux machines sur le même Wi-Fi ou le même partage de connexion)
   Machine 1 : touche 2. Son adresse s'affiche en jaune (par exemple 192.168.1.12).
               Si le pare-feu de Windows pose une question : autoriser sur les réseaux privés.
   Machine 2 : touche 3, taper cette adresse, Entrée.
 
 TOUCHES
-  Flèches ou ZQSD : courir       J : passe        K ou Espace : tir
+  Flèches ou ZQSD : courir       Maj : sprint     J : passe     I : passe en l'air
+  K ou Espace : tir. TENIR pour charger la jauge, LACHER pour frapper. Dans le rouge, il s'envole.
   L : tacle                      H : changer de footballeur
-  F1 : comment jouer             F5 : couper le son     F6 / F7 : volume     Echap : menu
+  C : caméra proche ou terrain entier
+  P : plan de jeu     T : consigne en attaque     G : consigne en défense
+  F11 : plein écran (la fenêtre s'agrandit aussi à la souris)
+  F1 : comment jouer             F5 : couper le son     F6 / F7 : volume     Echap : pause
+
+PENALTY (une faute dans la surface)
+  Pour tirer : tenir K, et haut ou bas pour choisir son côté.
+  Pour défendre : tenir haut ou bas, le gardien plonge de ce côté.
+
+MANETTES
+  La brancher suffit : PlayStation (PS1 et PS2 avec un adaptateur USB), Xbox, manettes USB.
+  Croix ou A : passe             Rond ou B : passe en l'air, ou tacle en défense
+  Carré ou X : tir (tenir)       Triangle ou Y : tacle, ou annuler sa frappe
+  L1 : changer    R1 : sprint    L2, R2 : consignes    Select : plan de jeu    Start : pause
+  Au menu, touche 5 : changer les boutons. Boutons mélangés : « Montrer mes boutons au jeu ».
+  Pas vue en plein match : mettre en pause deux secondes.
+  Pour courir en diagonale, prendre le stick (s'il ne répond pas : bouton ANALOG ou MODE).
 
 CE QUE LE JEU ECRIT, A COTE DE LUI
   seances/  une fiche par partie : durée, score, touches utilisées. Aucun nom, aucune adresse.
   logs/     le journal du programme.      reglages_son.txt : le volume.
+  reglages_manettes.txt : les boutons choisis.
   Rien n'est envoyé sur Internet. Pour tout effacer, supprimer le dossier.
 
 CE QU'IL FAUT
