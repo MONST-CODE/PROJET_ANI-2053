@@ -84,14 +84,14 @@ static i32 ControlerEntreesEtEvenements() {
     MessageEntrees m;
     m.dernierNumero = 1000; m.instantaneRecu = 333; m.nombre = ENTREES_PAR_MESSAGE;
     Hasard h; h.Graine(5u);
-    for (i32 i = 0; i < m.nombre; ++i) m.entrees[i] = EntreeAuHasard(h);
+    for (i32 i = 0; i < m.nombre; ++i) { m.entrees[i] = EntreeAuHasard(h); m.plus[i] = (u8)(i & 3); }
     u8 octets[64];
     const i32 n = EcrireEntrees(m, octets, 64);
-    if (n != 1 + 4 + 4 + 1 + ENTREES_PAR_MESSAGE) return 31;   // 14 octets par pas
+    if (n != 1 + 4 + 4 + 1 + 2 * ENTREES_PAR_MESSAGE) return 31;   // 18 octets par pas
     MessageEntrees lu;
     if (!LireEntrees(octets, n, lu)) return 32;
     if (lu.dernierNumero != 1000 || lu.instantaneRecu != 333 || lu.nombre != m.nombre) return 33;
-    for (i32 i = 0; i < m.nombre; ++i) if (!Pareilles(lu.entrees[i], m.entrees[i])) return 34;
+    for (i32 i = 0; i < m.nombre; ++i) if (!Pareilles(lu.entrees[i], m.entrees[i]) || lu.plus[i] != m.plus[i]) return 34;
     if (LireEntrees(octets, n - 1, lu)) return 35;
 
     Evenement ev[3] = {{TypeEvenement::But, 0, 20100, -300},
