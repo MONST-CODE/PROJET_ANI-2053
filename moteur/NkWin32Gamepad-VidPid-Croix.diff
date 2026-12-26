@@ -1,0 +1,39 @@
+--- a/Kernel/Runtime/NKWindow/src/NKWindow/Platform/Win32/NkWin32Gamepad.h
++++ b/Kernel/Runtime/NKWindow/src/NKWindow/Platform/Win32/NkWin32Gamepad.h
+@@ -221,8 +221,8 @@
+ 	/// Retourne true si le GUID produit DirectInput correspond à un device XInput
+ 	static bool NkWin32IsXInputGUID(const GUID &productGuid) noexcept {
+ 		// GUID produit DInput : {VVVVPPPP-...}
+-		// Les 2 premiers octets du Data1 = PID, les 2 suivants = VID (little-endian)
+-		WORD vid = static_cast<WORD>((productGuid.Data1 >> 16) & 0x0000FFFF);
++		// Data1 = MAKELONG(VID, PID) : le VID est dans les 16 bits de poids faible.
++		WORD vid = static_cast<WORD>(productGuid.Data1 & 0x0000FFFF);
+ 		return NkWin32IsXInputVID(vid);
+ 	}
+ 
+@@ -426,10 +426,10 @@
+ 		bool povValid = (pov != 0xFFFFFFFF);
+ 		if (povValid) {
+ 			float32 deg = static_cast<float32>(pov) / 100.f; // centièmes → degrés
+-			s.buttons[static_cast<uint32>(NkGamepadButton::NK_GP_DPAD_UP)] = (deg >= 315.f || deg < 45.f);
+-			s.buttons[static_cast<uint32>(NkGamepadButton::NK_GP_DPAD_RIGHT)] = (deg >= 45.f && deg < 135.f);
+-			s.buttons[static_cast<uint32>(NkGamepadButton::NK_GP_DPAD_DOWN)] = (deg >= 135.f && deg < 225.f);
+-			s.buttons[static_cast<uint32>(NkGamepadButton::NK_GP_DPAD_LEFT)] = (deg >= 225.f && deg < 315.f);
++			s.buttons[static_cast<uint32>(NkGamepadButton::NK_GP_DPAD_UP)] = (deg > 292.5f || deg < 67.5f);
++			s.buttons[static_cast<uint32>(NkGamepadButton::NK_GP_DPAD_RIGHT)] = (deg > 22.5f && deg < 157.5f);
++			s.buttons[static_cast<uint32>(NkGamepadButton::NK_GP_DPAD_DOWN)] = (deg > 112.5f && deg < 247.5f);
++			s.buttons[static_cast<uint32>(NkGamepadButton::NK_GP_DPAD_LEFT)] = (deg > 202.5f && deg < 337.5f);
+ 		} else {
+ 			s.buttons[static_cast<uint32>(NkGamepadButton::NK_GP_DPAD_UP)] = false;
+ 			s.buttons[static_cast<uint32>(NkGamepadButton::NK_GP_DPAD_RIGHT)] = false;
+@@ -742,8 +742,8 @@
+ 					uint32 slot = NK_XINPUT_MAX + i;
+ 					auto &dc = mDIDevices[i];
+ 					auto &info = mSnapshots[slot].info;
+-					const uint16 vid = static_cast<uint16>((dc.guidProduct.Data1 >> 16) & 0xFFFF);
+-					const uint16 pid = static_cast<uint16>(dc.guidProduct.Data1 & 0xFFFF);
++					const uint16 vid = static_cast<uint16>(dc.guidProduct.Data1 & 0xFFFF);
++					const uint16 pid = static_cast<uint16>((dc.guidProduct.Data1 >> 16) & 0xFFFF);
+ 
+ 					info.index = slot;
+ 					info.type = NkGamepadType::NK_GP_TYPE_GENERIC;

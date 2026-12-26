@@ -21,14 +21,15 @@ où elles ont hésité ; une correction qui en découle.
 | Séance | Qui | Mode |
 | :--- | :--- | :--- |
 | 1 | T1 et T2 ensemble | deux machines, hôte et invité |
-| 2 | T3 | seul, puis contre l'un de nous |
+| 2 | T3 | contre la machine : niveau 1, puis 3, puis celui de son choix |
 
-En mode seul, l'équipe bleue ne bouge pas tant que l'IA des coéquipiers (membre A) n'est pas là : le dire à T3
-et ne pas compter son avis sur la difficulté.
+Noter si la personne joue au clavier ou à la manette, et le modèle : c'est aussi un essai des manettes (D19).
+Noter le score de T3 à chaque niveau : c'est la première vraie mesure de la difficulté. Noter aussi si
+la jauge de tir est comprise sans explication.
 
 ## Ce qu'on regarde
 1. Trouve-t-elle comment lancer une partie, et l'invité comment rejoindre ? En combien de temps ?
-2. Sait-elle quel footballeur elle commande ? Découvre-t-elle `H` (changer) ?
+2. Sait-elle quel footballeur elle commande ? Le changement automatique l'aide-t-il ou la surprend-il ?
 3. Tire-t-elle loin du ballon en croyant que la touche ne marche pas ?
 4. Comprend-elle un coup franc, une touche, et le changement de côté à la mi-temps ?
 5. Ouvre-t-elle « Comment jouer » (F1), et est-ce que cela suffit ?
