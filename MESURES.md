@@ -86,3 +86,31 @@ Méthode : hôte et invité en match (joueurs automatiques), puis `Stop-Process 
 - **Ce qui ne l'est pas** : les réglages du son. Essai : volume 8 → 5 et son coupé (vraies touches F6, F6, F6,
   F5), processus tué ; au relancement, le journal dit `[Son] Reglages relus : volume 5/10, muet 1.`
   Le fichier est écrit à chaque changement (écriture dans `.tmp` puis remplacement).
+
+## S4-S5 : le zip de test (26/12/2026, membre B)
+Méthode : `dist/JeuMeme.zip` extrait dans un dossier vide, lancé avec un PATH réduit à `C:\Windows\System32` et
+`C:\Windows` (ni MSYS2, ni le kit), hôte et invité sur la même machine. **Ce n'est pas encore une autre machine** :
+cet essai-là reste à faire (S5-S6). Le disque de la machine était presque plein (environ 100 Mo libres).
+
+| Quoi | Mesuré |
+| :--- | :--- |
+| Taille du zip / du programme (Debug) | 6,8 Mo / 21,1 Mo |
+| DLL demandées hors de Windows | aucune (`objdump -p`) ; trois avant D12 |
+| Mémoire en plein match, par processus (`Get-Process`, un relevé) | 155 et 163 Mo occupés, pic 166 et 172 Mo ; 264 et 305 Mo réservés |
+
+Partie à deux par l'adresse de la carte réseau (192.168.43.161) au lieu de 127.0.0.1, deux lancements :
+
+| Lancement | Images | Moyenne | Pire | > 33 ms | Aller-retour moyen / pire |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| 1, hôte | 1 084 | 16,74 ms | 19,39 ms | 0 | |
+| 1, invité | 1 058 | 16,96 ms | **238,98 ms** | 2 | 40,5 / 50,9 ms |
+| 2, hôte | 1 469 | 16,75 ms | 41,76 ms | 1 | |
+| 2, invité | 1 458 | 16,74 ms | 42,74 ms | 1 | 37,8 / 51,5 ms |
+
+- Même débit que le 20/12 : 2 738 o/s de l'hôte vers l'invité, 810 à 821 o/s dans l'autre sens.
+- **Pas expliqué** : l'image de 239 ms de l'invité au lancement 1. Au lancement 2, le pire tombe au même moment chez
+  l'hôte et chez l'invité (images 1 389 et 1 380), ce qui fait penser à la machine plutôt qu'au jeu. À remesurer
+  avec de la place sur le disque avant d'écrire « aucune image au-delà de 33 ms » dans le rapport.
+- Préparation des textures et des glyphes : 756 à 846 ms, contre 459 à 490 ms le 20/12. Même remarque.
+- Trouvé en regardant la capture, pas par un test : l'hôte affichait `192.192.192.192`. `NkAddress::HostString()`
+  du moteur répète le premier octet ; contourné dans `reseau/Transport.cpp`, correctif proposé dans `moteur/`.

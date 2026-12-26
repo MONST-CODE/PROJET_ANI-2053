@@ -1,0 +1,27 @@
+CALCIO - Le match du quartier, en réseau
+========================================
+
+LANCER
+  1. Extraire TOUT le zip dans un dossier (ne pas lancer le jeu depuis l'intérieur du zip).
+  2. Double-cliquer sur JeuMeme.exe.
+  Windows peut dire « Windows a protégé votre ordinateur » (le jeu n'est pas signé) :
+  « Informations complémentaires », puis « Exécuter quand même ».
+  Une fenêtre noire s'ouvre avec le jeu : c'est son journal, il ne faut pas la fermer.
+
+JOUER A DEUX (deux machines sur le même Wi-Fi ou le même partage de connexion)
+  Machine 1 : touche 2. Son adresse s'affiche en jaune (par exemple 192.168.1.12).
+              Si le pare-feu de Windows pose une question : autoriser sur les réseaux privés.
+  Machine 2 : touche 3, taper cette adresse, Entrée.
+
+TOUCHES
+  Flèches ou ZQSD : courir       J : passe        K ou Espace : tir
+  L : tacle                      H : changer de footballeur
+  F1 : comment jouer             F5 : couper le son     F6 / F7 : volume     Echap : menu
+
+CE QUE LE JEU ECRIT, A COTE DE LUI
+  seances/  une fiche par partie : durée, score, touches utilisées. Aucun nom, aucune adresse.
+  logs/     le journal du programme.      reglages_son.txt : le volume.
+  Rien n'est envoyé sur Internet. Pour tout effacer, supprimer le dossier.
+
+CE QU'IL FAUT
+  Windows 10 ou 11, 64 bits, et une carte graphique compatible DirectX 11.

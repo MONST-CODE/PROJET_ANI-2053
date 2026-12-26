@@ -14,12 +14,15 @@ Sur la Plateforme Notre Jeu es le Jeu Numero 8 et es nommmer  **"Le match du qua
 - **Lancer les tests** : `tests\lancer_tests.bat` sous Windows, `bash tests/lancer_tests.sh` sous Linux ou Git Bash.
 - **Lancer le jeu** : `jenga run JeuMeme`, ou `Build\Bin\Debug-Windows\JeuMeme\JeuMeme.exe` depuis la racine
   (le jeu cherche `ressources/` dans le dossier courant et ses parents).
-  - Menu : `1` jouer seul (entraînement), `2` accueillir une partie (hôte), `3` rejoindre (taper l'adresse IP de l'hôte).
+  - Menu : `1` jouer seul (entraînement), `2` accueillir une partie (hôte), `3` rejoindre (taper l'adresse affichée
+    par l'hôte), `4` comment jouer.
   - Direct : `JeuMeme seul`, `JeuMeme hote`, `JeuMeme invite 192.168.1.12` (port UDP 7853, à autoriser dans le
     pare-feu de l'hôte).
   - Touches : flèches ou ZQSD (WASD en QWERTY) pour courir, `J` passe, `K` ou Espace tir, `L` tacle, `H` changer de
     footballeur, `F5` couper le son, `F6`/`F7` volume, `F3` mesures, Échap menu.
   - Mesures : `JeuMeme seul --auto --mesure 1800` joue seul 1 800 images et écrit `mesures/` (voir `MESURES.md`).
+- **Zip pour jouer ailleurs** : `jenga package --platform windows --type zip --config Debug --project JeuMeme` donne
+  `dist/JeuMeme.zip`, sans rien à installer (Windows 10 ou 11, 64 bits). Essais avec des joueurs : `docs/TESTS.md`.
 - **Refaire les images et les sons** : `jenga build`, puis lancer `Outil_Planches` et `Outil_Sons` depuis la racine.
 - Vidéo : à venir (S6).
 - Documents : `docs/FICHE.md` · `EQUIPE.md` · `DECISIONS.md` · `MESURES.md` · `CREDITS.md` · `journal/`

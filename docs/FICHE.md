@@ -41,4 +41,5 @@ Aucune autre bibliothèque pour la fenêtre, le dessin, le son ou le réseau.
 - Courir : flèches, ou ZQSD sur un clavier AZERTY (les mêmes touches physiques que WASD en QWERTY).
 - `J` passe · `K` ou Espace tir · `L` tacle · `H` donner la main au footballeur le plus proche du ballon.
 - `F5` couper le son · `F6` / `F7` baisser / monter le volume (enregistrés) · `F3` mesures · Échap menu.
+- `F1` (ou `4` au menu) : « Comment jouer » ; seul, le match se met en pause (S5).
 - Le footballeur commandé porte un anneau et une flèche à la couleur de son équipe.

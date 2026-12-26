@@ -12,7 +12,8 @@ from jengaconfig import *
 # Un programme console par fichier de test : chacun a son propre main().
 # Ajouter ici le nom de chaque nouveau tests/test_*.cpp.
 TESTS = ["test_dix_pas", "test_passe_tir", "test_match_complet",
-         "test_messages_reseau", "test_prediction", "test_animation", "test_son"]
+         "test_messages_reseau", "test_prediction", "test_animation", "test_son",
+         "test_adresses", "test_seance"]
 
 for test in TESTS:
    
@@ -37,6 +38,12 @@ with project("JeuMeme"):
     # Le rendu DX11 de NKCanvas compile ses shaders au lancement (D3DCompile) : la liste
     # du kit NKCanvas oublie cette bibliotheque systeme, on l'ajoute ici.
     links(["d3dcompiler"])
+    # S5 : le jeu part chez des testeurs qui n'ont pas MSYS2. Sans cette ligne, il lui faut
+    # libstdc++-6.dll, libgcc_s_seh-1.dll et libwinpthread-1.dll, absentes d'un Windows ordinaire (D12).
+    # staticruntime() ne suffit pas : essaye le 26/12, libwinpthread-1.dll restait demandee.
+    linkoptions(["-static"])
+    # Ce que `jenga package --type zip` met a cote du programme.
+    dependfiles(["ressources => ressources", "docs/LISEZ-MOI.txt => "])
 
 # L'essai NKNetwork de S1 : deux programmes qui s'envoient un message.
 with project("Essai_Reseau"):

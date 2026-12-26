@@ -89,6 +89,36 @@ void Transport::Arreter() {
     Poser(EtatLien::Arrete);
 }
 
+// NkAddress::Resolve est bloquante (sa documentation l'interdit dans la boucle du jeu) : c'est le
+// fil du transport qui l'appelle. Sous Windows, le nom vide désigne toutes les cartes de la machine.
+void Transport::ChercherAdresses() {
+    AdresseIPv4 trouvees[16];
+    i32 n = 0;
+    const NkVector<NkAddress> liste = NkAddress::Resolve("", PORT_CALCIO);
+    for (usize i = 0; i < liste.Size() && n < 16; ++i) {
+        if (!liste[i].IsIPv4()) continue;
+        // Pas HostString() : elle rend « 192.192.192.192 » pour 192.168.43.161 (defaut du moteur,
+        // moteur/NkSocket-HostString.diff). Les octets, eux, sont justes, dans l'ordre du reseau.
+        sockaddr_storage brut{};
+        socklen_t longueur = 0;
+        liste[i].ToSockAddr(brut, longueur);
+        const u8 *octets = reinterpret_cast<const u8 *>(&reinterpret_cast<const sockaddr_in *>(&brut)->sin_addr);
+        for (i32 k = 0; k < 4; ++k) trouvees[n].o[k] = octets[k];
+        ++n;
+    }
+    n = RangerAdresses(trouvees, n);
+    if (n > MAX_ADRESSES) n = MAX_ADRESSES;
+    threading::NkScopedLock<threading::NkMutex> verrou(mVerrou);
+    for (i32 i = 0; i < n; ++i) mAdresses[i] = trouvees[i];
+    mNbAdresses = n;
+}
+
+i32 Transport::AdressesLocales(AdresseIPv4 sortie[MAX_ADRESSES]) {
+    threading::NkScopedLock<threading::NkMutex> verrou(mVerrou);
+    for (i32 i = 0; i < mNbAdresses; ++i) sortie[i] = mAdresses[i];
+    return mNbAdresses;
+}
+
 void Transport::Envoyer(const u8 *octets, int32 taille, bool fiable) {
     if (taille <= 0 || taille > TAILLE_MAX_MESSAGE) return;
     if (Etat() != EtatLien::Connecte) return;   // personne à qui parler
@@ -119,6 +149,7 @@ float32 Transport::LatenceMoteurMs() const {
 void Transport::Boucle() {
     NkVector<Paquet> aEnvoyer;
     NkVector<NkReceiveMsg> recus;
+    if (mHote) ChercherAdresses();
     while (mEnMarche.Load(NkMemoryOrder::NK_ACQUIRE)) {
         {
             threading::NkScopedLock<threading::NkMutex> verrou(mVerrou);
