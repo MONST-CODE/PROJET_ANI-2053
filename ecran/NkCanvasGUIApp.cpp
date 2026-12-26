@@ -4,6 +4,7 @@
 //      fenêtre, la boucle et les événements ; on remplit OnUpdate, OnRender et OnEvent.
 // S3 : le son sur les événements de la logique, le réseau (hôte / invité), les gestes animés.
 // S4 : le chargement dans un fil, la prédiction de l'invité, les réglages du son enregistrés.
+// S5 : de vrais joueurs : l'adresse de l'hôte à l'écran, « Comment jouer » (F1), la fiche de séance.
 //
 // UNE SEULE BOUCLE (plan J08, § 3) :
 //   lire les entrées -> faire avancer la logique d'autant de pas fixes (1/60 s) que le temps
@@ -23,12 +24,15 @@
 //   ... --capture fichier.png       capture l'écran à la fin de la mesure
 //   ... --f3                        affiche le panneau des mesures dès le départ
 //   JeuMeme menu --mesure 60        reste au menu (pour en capturer l'image)
+//   JeuMeme menu --aide --mesure 60 la même chose, avec « Comment jouer » ouvert
 #include "NKWindow/NKMain.h"
 #include "NKCanvas/App/NkCanvasApp.h"
 #include "NKEvent/NkKeyboardEvent.h"
 #include "NKFileSystem/NkDirectory.h"
 #include "NKFileSystem/NkFile.h"
 #include "NKTime/NkChrono.h"
+#include "NKTime/NkDate.h"
+#include "NKTime/NkTimes.h"
 #include "NKLogger/NkLog.h"
 
 #include "../regles/Regles.h"
@@ -39,11 +43,12 @@
 #include "Animation.h"
 #include "Dessin.h"
 #include "Chargement.h"
+#include "Seance.h"
 
 NKENTSEU_DEFINE_APP_DATA(([]() {
     nkentseu::NkAppData d{};
     d.appName = "CALCIO";
-    d.appVersion = "0.4.0";
+    d.appVersion = "0.5.0";
     return d;
 })());
 
@@ -134,6 +139,7 @@ protected:
             else if (a == "menu") mDemande = 2;               // rester au menu (captures)
             else if (a == "--auto") mAuto = true;
             else if (a == "--f3") mAfficherMesures = true;
+            else if (a == "--aide") mAide = true;             // ouvre « Comment jouer » (captures)
             else if (a == "--capture" && i + 1 < args.Size()) mCapture = args[++i];
         }
         if (mImagesAMesurer > 0 && !mDemande) { mDemande = 1; mModeDemande = Mode::Seul; }
@@ -154,6 +160,7 @@ protected:
     }
 
     void OnShutdown() override {
+        EcrireSeance();   // la fenêtre fermée en plein match : la fiche n'est pas perdue
         mTransport.Arreter();
         mChargement.Attendre();
         mSon.Arreter();
@@ -238,7 +245,8 @@ protected:
         mEcran = Ecran::Attente;
         const bool ok = mode == Mode::Hote ? mTransport.Accueillir(reseau::PORT_CALCIO)
                                            : mTransport.Rejoindre(mAdresse.CStr(), reseau::PORT_CALCIO);
-        if (!ok) RetourMenu("Le réseau ne démarre pas");
+        //Le cas le plus courant chez l'hôte : le jeu est déjà ouvert une autre fois sur la machine
+        if (!ok) RetourMenu(mode == Mode::Hote ? "Port déjà pris : le jeu est-il ouvert deux fois ?" : "Le réseau ne démarre pas");
     }
 
     void DemarrerMatch() {
@@ -255,6 +263,9 @@ protected:
         mDepuisMessage = 0.f;
         mLatence = Latence{};
         mFinDepuis = 0.f;
+        mSeance = ecran::Seance{};
+        mSeanceOuverte = true;
+        mAide = false;
         // Les temps d'image se mesurent pendant le match : la création de la fenêtre et le
         // chargement ont leur propre mesure (chargement_fil_ms, envoi_gpu_ms).
         mMesureImage.Effacer();
@@ -264,6 +275,8 @@ protected:
     }
 
     void RetourMenu(const char *pourquoi) {
+        EcrireSeance();
+        mAide = false;
         mTransport.Arreter();
         mEcran = Ecran::Menu;
         mSon.Foule(false, 0, 0);
@@ -315,6 +328,9 @@ protected:
             }
         }
 
+        // Seul, « Comment jouer » arrête le jeu le temps de lire. À deux, non : l'autre joue.
+        if (mAide && mMode == Mode::Seul) { mAccumulateur = 0.0; mClavier.Lacher(); return; }
+
         // Les pas fixes : autant que le temps écoulé le demande, jamais plus de cinq d'un coup.
         mAccumulateur += dt;
         i32 pas = 0;
@@ -337,6 +353,7 @@ protected:
         mSon.Foule(mEcran == Ecran::Match, mMatch.ballon.x, mMatch.ballon.y);
         if (mMatch.periode == match::Periode::Termine) {
             mEcran = Ecran::Fin;
+            EcrireSeance();
             mFinDepuis += dt;
         }
     }
@@ -346,6 +363,7 @@ protected:
         mAvant = mMatch;
         match::Entree entrees[2];
         entrees[0] = mClavier.Lire();
+        if (mSeanceOuverte) mSeance.Entree(entrees[0]);
         if (mMode == Mode::Hote) entrees[1] = mFile.Prendre();
         mMatch.Pas(entrees);
         for (i32 i = 0; i < match::NB_FOOTBALLEURS; ++i) mAnim[i].Pas(mMatch.joueurs[i].action);
@@ -369,6 +387,7 @@ protected:
     // Invité : il envoie son entrée et la prédit ; l'état, lui, vient de l'hôte.
     void PasInvite() {
         const match::Entree e = mClavier.Lire();
+        if (mSeanceOuverte) mSeance.Entree(e);
         ++mNumeroEntree;
         mPredicteur.Noter(mNumeroEntree, e);
         for (i32 k = reseau::ENTREES_PAR_MESSAGE - 1; k > 0; --k) mDernieres[k] = mDernieres[k - 1];
@@ -502,6 +521,7 @@ protected:
     // Ce qui suit les événements d'un pas, sur toutes les machines : les sons et les annonces.
     void ApresEvenements(const match::Evenement *ev, i32 nombre) {
         mSon.JouerEvenements(ev, nombre);
+        if (mSeanceOuverte) mSeance.Evenements(ev, nombre, mMode == Mode::Invite ? 1 : 0);
         for (i32 i = 0; i < nombre; ++i) {
             const match::Evenement &e = ev[i];
             const NkColor2D c = e.equipe >= 0 ? ecran::CouleurEquipe(e.equipe) : NkColor2D(255, 255, 255, 255);
@@ -576,6 +596,10 @@ protected:
         if (touche == NkKey::NK_F7 || touche == NkKey::NK_NUMPAD_ADD || touche == NkKey::NK_PAGE_UP) { mSon.ChangerVolume(+1); return; }
         if (touche == NkKey::NK_F3) { mAfficherMesures = !mAfficherMesures; return; }
 
+        // « Comment jouer », partout sauf pendant qu'on tape une adresse ou qu'on charge.
+        if (mAide && (touche == NkKey::NK_ESCAPE || touche == NkKey::NK_F1 || touche == NkKey::NK_ENTER)) { mAide = false; return; }
+        if (touche == NkKey::NK_F1 && mEcran != Ecran::Chargement && mEcran != Ecran::Adresse) { OuvrirAide(); return; }
+
         switch (mEcran) {
             case Ecran::Menu:
                 if (touche == NkKey::NK_NUM1 || touche == NkKey::NK_NUMPAD_1) Lancer(Mode::Seul);
@@ -584,11 +608,12 @@ protected:
                     if (mAdresse.Empty()) mAdresse = "127.0.0.1";
                     mEcran = Ecran::Adresse;
                 }
+                else if (touche == NkKey::NK_NUM4 || touche == NkKey::NK_NUMPAD_4) OuvrirAide();
                 else if (touche == NkKey::NK_ESCAPE) Quit();
                 break;
             case Ecran::Adresse:
                 if (touche == NkKey::NK_BACK && !mAdresse.Empty()) mAdresse = NkString(mAdresse.CStr(), mAdresse.Length() - 1);
-                else if ((touche == NkKey::NK_ENTER || touche == NkKey::NK_NUMPAD_ENTER) && !mAdresse.Empty()) Lancer(Mode::Invite);
+                else if ((touche == NkKey::NK_ENTER || touche == NkKey::NK_NUMPAD_ENTER) && !mAdresse.Empty()) Rejoindre();
                 else if (touche == NkKey::NK_ESCAPE) mEcran = Ecran::Menu;
                 break;
             case Ecran::Attente:
@@ -609,6 +634,19 @@ protected:
         }
     }
 
+    void OuvrirAide() {
+        mAide = true;
+        if (mSeanceOuverte) ++mSeance.aides;
+    }
+
+    // NKNetwork ne lit que des adresses IPv4 : une adresse mal tapée se dit tout de suite, au lieu
+    // de revenir au menu avec « Le réseau ne démarre pas ».
+    void Rejoindre() {
+        reseau::AdresseIPv4 a;
+        if (mAdresse == "localhost" || reseau::LireAdresse(mAdresse.CStr(), a)) { Lancer(Mode::Invite); return; }
+        Annoncer("Adresse incomplète", NkColor2D(255, 150, 110, 255), "quatre nombres de 0 à 255, séparés par des points");
+    }
+
     // -----------------------------------------------------------------------------------------
     // Le dessin
     // -----------------------------------------------------------------------------------------
@@ -623,7 +661,8 @@ protected:
             case Ecran::Match:
             case Ecran::Fin:        DessinerMatch(r); break;
         }
-        if (mAnnonce.reste > 0.f && mAnnonce.texte) DessinerAnnonce(r);
+        if (mAide) DessinerAide(r);
+        else if (mAnnonce.reste > 0.f && mAnnonce.texte) DessinerAnnonce(r);
         if (mAfficherMesures) DessinerMesures(r);
     }
 
@@ -646,9 +685,10 @@ protected:
         const NkColor2D blanc(255, 255, 255, 255), gris(190, 196, 200, 255);
         mDessin.TexteCentre(r, "CALCIO", cx, 110.f, 96, blanc, true);
         mDessin.TexteCentre(r, "Le match du quartier, en réseau", cx, 230.f, 26, NkColor2D(240, 200, 60, 255));
-        const char *choix[3] = {"1   Jouer seul (entraînement)", "2   Accueillir une partie (hôte)", "3   Rejoindre une partie (invité)"};
-        for (i32 i = 0; i < 3; ++i) mDessin.Texte(r, choix[i], cx - 210.f, 320.f + i * 54.f, 28, blanc);
-        mDessin.Texte(r, "Échap   Quitter", cx - 210.f, 320.f + 3 * 54.f, 28, gris);
+        const char *choix[4] = {"1   Jouer seul (entraînement)", "2   Accueillir une partie (hôte)",
+                                "3   Rejoindre une partie (invité)", "4   Comment jouer"};
+        for (i32 i = 0; i < 4; ++i) mDessin.Texte(r, choix[i], cx - 210.f, 300.f + i * 50.f, 28, blanc);
+        mDessin.Texte(r, "Échap   Quitter", cx - 210.f, 300.f + 4 * 50.f, 28, gris);
         DessinerSon(r, cx, 560.f);
         mDessin.TexteCentre(r, "Deux mi-temps de 3 minutes. L'Équipe Rouge contre l'Équipe Bleue.", cx, 650.f, 18, gris);
     }
@@ -679,16 +719,29 @@ protected:
         const float32 cx = ecran::LARGEUR_ECRAN * .5f;
         if (mMode == Mode::Hote) {
             mDessin.TexteCentre(r, "En attente d'un invité...", cx, 240.f, 44, NkColor2D(255, 255, 255, 255), true);
-            const NkString port = NkString::Format("Partie ouverte sur le port %d de cette machine.", (int)reseau::PORT_CALCIO);
-            mDessin.TexteCentre(r, port.CStr(), cx, 330.f, 22, NkColor2D(220, 220, 220, 255));
-            mDessin.TexteCentre(r, "L'invité tape l'adresse IP de cette machine (commande ipconfig).", cx, 370.f, 20, NkColor2D(190, 196, 200, 255));
+            // L'adresse à dicter à l'invité, en grand ; les autres cartes de la machine en petit.
+            reseau::AdresseIPv4 a[reseau::Transport::MAX_ADRESSES];
+            const i32 n = mTransport.AdressesLocales(a);
+            if (n > 0) {
+                mDessin.TexteCentre(r, "Sur l'autre machine : 3, puis cette adresse", cx, 310.f, 20, NkColor2D(190, 196, 200, 255));
+                mDessin.TexteCentre(r, TexteAdresse(a[0]).CStr(), cx, 340.f, 48, NkColor2D(240, 200, 60, 255), true);
+                if (n > 1) {
+                    NkString autres = "Si elle ne marche pas : " + TexteAdresse(a[1]);
+                    if (n > 2) autres += "  ou  " + TexteAdresse(a[2]);
+                    mDessin.TexteCentre(r, autres.CStr(), cx, 402.f, 18, NkColor2D(190, 196, 200, 255));
+                }
+            } else {
+                mDessin.TexteCentre(r, "L'invité tape l'adresse IP de cette machine (commande ipconfig).", cx, 340.f, 20, NkColor2D(190, 196, 200, 255));
+            }
+            const NkString port = NkString::Format("Port %d, à autoriser si le pare-feu le demande", (int)reseau::PORT_CALCIO);
+            mDessin.TexteCentre(r, port.CStr(), cx, 480.f, 18, NkColor2D(190, 196, 200, 255));
         } else {
             const NkString texte = NkString::Format("Connexion à %s...", mAdresse.CStr());
             mDessin.TexteCentre(r, texte.CStr(), cx, 240.f, 44, NkColor2D(255, 255, 255, 255), true);
             const NkString reste = NkString::Format("Abandon dans %d s si l'hôte ne répond pas.", (int)(DELAI_CONNEXION_S - mDepuisAttente + .99));
             mDessin.TexteCentre(r, reste.CStr(), cx, 330.f, 22, NkColor2D(200, 200, 200, 255));
         }
-        mDessin.TexteCentre(r, "Échap pour annuler", cx, 430.f, 20, NkColor2D(190, 196, 200, 255));
+        mDessin.TexteCentre(r, "Échap pour annuler", cx, 520.f, 20, NkColor2D(190, 196, 200, 255));
     }
 
     void DessinerMatch(NkRenderer2D &r) {
@@ -738,7 +791,7 @@ protected:
         mDessin.Corps(r, mVue, corps, match::NB_FOOTBALLEURS + 1, ballon);
 
         DessinerBandeau(r);
-        DessinerAide(r);
+        DessinerTouches(r);
         if (mEcran == Ecran::Fin) DessinerFin(r);
     }
 
@@ -768,9 +821,48 @@ protected:
         mDessin.Texte(r, lien.CStr(), cx + 90.f, 20.f, 18, NkColor2D(190, 196, 200, 255));
     }
 
+    static NkString TexteAdresse(const reseau::AdresseIPv4 &a) {
+        return NkString::Format("%d.%d.%d.%d", (int)a.o[0], (int)a.o[1], (int)a.o[2], (int)a.o[3]);
+    }
+
+    // « Comment jouer » : ce qu'il faut savoir pour un premier match, sur un seul écran.
     void DessinerAide(NkRenderer2D &r) {
+        const float32 cx = ecran::LARGEUR_ECRAN * .5f, g = 300.f;
+        const NkColor2D blanc(255, 255, 255, 255), gris(200, 204, 208, 255), jaune(240, 200, 60, 255);
+        r.DrawFilledRect(NkRect2f(0.f, 0.f, ecran::LARGEUR_ECRAN, ecran::HAUTEUR_ECRAN), NkColor2D(10, 14, 18, 225));
+        mDessin.TexteCentre(r, "Comment jouer", cx, 50.f, 44, blanc, true);
+        static const char *const lignes[][2] = {
+            {"Flèches ou ZQSD", "courir"},
+            {"J", "passer au coéquipier le plus proche"},
+            {"K ou Espace", "tirer vers le but adverse"},
+            {"L", "tacler"},
+            {"H", "prendre le footballeur le plus proche du ballon"},
+        };
+        float32 y = 130.f;
+        for (const auto &l : lignes) {
+            mDessin.Texte(r, l[0], g, y, 24, jaune);
+            mDessin.Texte(r, l[1], g + 240.f, y, 24, blanc);
+            y += 40.f;
+        }
+        y += 16.f;
+        static const char *const regles[] = {
+            "Ton footballeur porte un anneau et une flèche au-dessus de la tête.",
+            "Pour tirer ou passer, il faut être tout près du ballon.",
+            "Un tacle prend le ballon. S'il touche l'adversaire sans le ballon : faute, coup franc.",
+            "Le ballon sort : touche, corner ou sortie de but, pour l'autre équipe.",
+            "Deux mi-temps de 3 minutes ; on change de côté à la mi-temps.",
+        };
+        for (const char *t : regles) { mDessin.Texte(r, t, g, y, 20, gris); y += 34.f; }
+        const bool pause = mEcran == Ecran::Match && mMode == Mode::Seul;
+        const bool continu = mEcran == Ecran::Match && mMode != Mode::Seul;
+        mDessin.TexteCentre(r, pause ? "Le match est en pause.  Entrée ou F1 : reprendre"
+                             : continu ? "Attention : le match continue !  Entrée ou F1 : fermer"
+                                       : "Entrée ou F1 : fermer", cx, 640.f, 22, continu ? NkColor2D(255, 150, 110, 255) : jaune);
+    }
+
+    void DessinerTouches(NkRenderer2D &r) {
         r.DrawFilledRect(NkRect2f(0.f, ecran::HAUTEUR_ECRAN - 24.f, ecran::LARGEUR_ECRAN, 24.f), NkColor2D(16, 20, 24, 200));
-        mDessin.TexteCentre(r, "Flèches ou ZQSD : courir   J : passe   K ou Espace : tir   L : tacle   H : changer   F3 : mesures   Échap : menu",
+        mDessin.TexteCentre(r, "Flèches ou ZQSD : courir   J : passe   K ou Espace : tir   L : tacle   H : changer   F1 : comment jouer   Échap : menu",
                             ecran::LARGEUR_ECRAN * .5f, ecran::HAUTEUR_ECRAN - 21.f, 15, NkColor2D(210, 214, 218, 255));
     }
 
@@ -840,6 +932,42 @@ protected:
         logger.Info("[Mesures] {0}", ligne.CStr());
     }
 
+    // -----------------------------------------------------------------------------------------
+    // La fiche de séance (docs/TESTS.md) : un fichier par partie dans seances/.
+    // -----------------------------------------------------------------------------------------
+    void EcrireSeance() {
+        if (!mSeanceOuverte) return;
+        mSeanceOuverte = false;
+        if (mSeance.pas < 5 * match::PAS_PAR_SECONDE) return;   // partie quittée aussitôt : rien à dire
+        const NkString dossier = mRacine + "/seances";
+        NkDirectory::CreateRecursive(dossier.CStr());
+        const char *mode = mMode == Mode::Seul ? "seul" : (mMode == Mode::Hote ? "hote" : "invite");
+        const NkDate jour = NkDate::GetCurrent();
+        const NkTime heure = NkTime::GetCurrent();
+        const NkString quand = NkString::Format("%04d-%02d-%02d_%02dh%02dm%02d", jour.GetYear(), jour.GetMonth(), jour.GetDay(),
+                                                heure.GetHour(), heure.GetMinute(), heure.GetSecond());
+        const i32 d = ecran::Seance::Dixiemes(mSeance.pas), im = ecran::Seance::Dixiemes(mSeance.plusLongImmobile);
+        NkString t = NkString::Format("# CALCIO : fiche de seance (docs/TESTS.md)\nversion=1\nquand=%s\nmode=%s\njoueur=%s\n",
+                                      quand.CStr(), mode, mAuto ? "automatique" : "humain");
+        t += NkString::Format("duree_s=%d.%d\nmatch_fini=%d\nscore_rouge=%d\nscore_bleu=%d\n", d / 10, d % 10,
+                              mMatch.periode == match::Periode::Termine ? 1 : 0, mMatch.score[0], mMatch.score[1]);
+        t += "premier_mouvement_s=" + Instant(mSeance.premierMouvement) + "\n";
+        static const char *const noms[ecran::Seance::NB] = {"tir", "passe", "tacle", "changer"};
+        for (i32 k = 0; k < ecran::Seance::NB; ++k)
+            t += NkString::Format("%s : pressions=%d sans_effet=%d premier_essai_s=%s\n", noms[k], mSeance.pressions[k],
+                                  mSeance.SansEffet((ecran::Commande)k), Instant(mSeance.premierPas[k]).CStr());
+        t += NkString::Format("fautes_commises=%d\nplus_longue_immobilite_s=%d.%d\naide_ouverte=%d\n",
+                              mSeance.fautesCommises, im / 10, im % 10, mSeance.aides);
+        const NkString chemin = dossier + "/seance_" + quand + "_" + mode + ".txt";
+        if (NkFile::WriteAllText(chemin.CStr(), t)) logger.Info("[Seance] Fiche ecrite : {0}", chemin.CStr());
+        else logger.Warn("[Seance] Fiche impossible a ecrire : {0}", chemin.CStr());
+    }
+    static NkString Instant(i32 pas) {
+        if (pas < 0) return "jamais";
+        const i32 d = ecran::Seance::Dixiemes(pas);
+        return NkString::Format("%d.%d", d / 10, d % 10);
+    }
+
     // Le dossier qui contient ressources/ : le dossier courant ou l'un de ses parents.
     static NkString TrouverRacine() {
         NkString chemin = ".";
@@ -864,6 +992,9 @@ private:
     float64 mAccumulateur = 0.0;
     Clavier mClavier;
     Annonce mAnnonce;
+    bool mAide = false;                 // l'écran « Comment jouer » est ouvert
+    ecran::Seance mSeance;
+    bool mSeanceOuverte = false;        // une partie est en cours et sa fiche pas encore écrite
     float32 mFinDepuis = 0.f;
 
     ecran::Vue mVue;
