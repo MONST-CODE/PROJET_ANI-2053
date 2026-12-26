@@ -31,6 +31,7 @@
 //   ... --avance 10700          seul : joue d'abord 10 700 pas d'un coup (voir la mi-temps, la fin)
 //   ... --large                 le terrain entier au lieu de la caméra qui suit
 //   ... --f3                        affiche le panneau des mesures dès le départ
+//   ... --penalty 0                 commence par un penalty pour les Rouges (1 : pour les Bleus)
 //   ... --manette "054c:0ce6/60 b1/64 -"   une fausse manette, sans matériel (manettes/Manettes.h)
 //   JeuMeme menu --mesure 60        reste au menu (pour en capturer l'image)
 //   JeuMeme menu --aide --mesure 60 la même chose, avec « Comment jouer » ouvert
@@ -186,6 +187,7 @@ protected:
             else if (a == "--mesure" && i + 1 < args.Size()) mImagesAMesurer = (i32)args[++i].ToInt32();
             else if (a == "menu") mDemande = 2;               // rester au menu (captures)
             else if (a == "--auto") mAuto = true;
+            else if (a == "--penalty" && i + 1 < args.Size()) mPenaltyDEssai = (i32)args[++i].ToInt32();
             else if (a == "--manette" && i + 1 < args.Size()) { mManettes.Simuler(args[++i]); mTempsFixe = true; }
             else if (a == "--large") mVueLarge = true;
             else if (a == "--avance" && i + 1 < args.Size()) mAvance = (i32)args[++i].ToInt32();
@@ -371,6 +373,7 @@ protected:
         mJeu.aide[0] = mAideAuxCommandes; mJeu.aide[1] = true;
         mJeu.plans[MonEquipe()] = mPlan;
         mJeu.Preparer(mMatch, graine);
+        if (mPenaltyDEssai == 0 || mPenaltyDEssai == 1) mJeu.AccorderPenalty(mMatch, mPenaltyDEssai);
         mAvant = mMatch;
         mDerniereInvite = mDerniereTouche = effet::Commande{};
         mJaugeInvite = effet::Jauge{};
@@ -792,7 +795,9 @@ protected:
             const NkColor2D c = e.equipe >= 0 ? ecran::CouleurEquipe(e.equipe) : NkColor2D(255, 255, 255, 255);
             switch (e.type) {
                 case match::TypeEvenement::But:         Annoncer("BUT !", c, DetailBut(e.equipe).CStr()); break;
-                case match::TypeEvenement::Faute:       Annoncer("Coup franc", c, ecran::NomEquipe(e.equipe)); break;
+                case match::TypeEvenement::Faute:
+                    Annoncer(effet::Jeu::EstPenalty(mMatch, e.equipe, e.x, e.y) && !mJeu.dort[e.equipe] ? "Penalty !" : "Coup franc", c, ecran::NomEquipe(e.equipe));
+                    break;
                 case match::TypeEvenement::Touche:      Annoncer("Touche", c, ecran::NomEquipe(e.equipe)); break;
                 case match::TypeEvenement::Corner:      Annoncer("Corner", c, ecran::NomEquipe(e.equipe)); break;
                 case match::TypeEvenement::SortieDeBut: Annoncer("Sortie de but", c, ecran::NomEquipe(e.equipe)); break;
@@ -1357,6 +1362,9 @@ protected:
             effet::DessinerCarte(r, mDessin, moi, mJeu.corps[moi].endurance, &jauge);
             if (cLui.marque >= 0 || mMode != Mode::Seul) effet::DessinerCarte(r, mDessin, lui, mJeu.corps[lui].endurance, nullptr);
         }
+        if (enJeu && mAnnonce.reste <= 0.f && mJeu.reprise.type == effet::Arret::Penalty && mJeu.reprise.equipe >= 0)
+            mDessin.TexteCentre(r, mJeu.reprise.equipe == MonEquipe() ? "Haut ou bas pendant la frappe : choisir son côté" : "Tiens haut ou bas : ton gardien plongera de ce côté",
+                                ecran::LARGEUR_ECRAN * .5f, 74.f, 22, NkColor2D(255, 255, 255, 255), true);
         DessinerBandeau(r);
         DessinerTouches(r);
         if (mEcran == Ecran::Fin) DessinerFin(r);
@@ -1544,7 +1552,7 @@ protected:
             "Dans le rouge, le tir s'envole. Haut ou bas en tirant : viser un côté du but.",
             "Tu peux charger avant d'avoir le ballon : la frappe part à son arrivée.",
             "Le jeu te donne le footballeur le mieux placé, et celui qui reçoit ta passe.",
-            "Un tacle prend le ballon. S'il touche l'adversaire sans le ballon : faute, coup franc.",
+            "Un tacle prend le ballon. S'il touche l'adversaire sans le ballon : coup franc, ou penalty dans la surface.",
             "Le ballon sort : touche, corner ou sortie de but, pour l'autre équipe.",
             "Deux mi-temps de 3 minutes ; on change de côté à la mi-temps.",
         };
@@ -1771,6 +1779,7 @@ private:
     i32 mOuvertureAdresse = 0;
     i32 mRangPire = -1;
     i32 mImagesAMesurer = 0;
+    i32 mPenaltyDEssai = -1;
     bool mAuto = false, mTempsFixe = false;
     i32 mAvance = 0;
     NkString mCapture;

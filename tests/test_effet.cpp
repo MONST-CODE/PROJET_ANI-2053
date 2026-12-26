@@ -221,6 +221,59 @@ static i32 ControlerChanger() {
     return essais >= 5 ? 0 : 56;
 }
 
+// Le penalty : sifflé seulement dans la surface, tout le monde dehors sauf deux, et ni toujours but ni jamais.
+static i32 ControlerPenalty() {
+    {
+        Match m; m.Initialiser(1u);
+        const i32 s = m.Sens(0);
+        if (!Jeu::EstPenalty(m, 0, s * 16000, 5900) || Jeu::EstPenalty(m, 0, s * 14900, 0)) return 80;
+        if (Jeu::EstPenalty(m, 0, s * 16000, 6100) || Jeu::EstPenalty(m, 0, -s * 16000, 0)) return 81;
+    }
+    // Trois façons de défendre : le gardien parie seul, on choisit le bon côté, on choisit le mauvais.
+    i32 buts[3] = {0, 0, 0}, dehors = 0, machine = 0;
+    const i32 ESSAIS = 200;
+    for (i32 mode = 0; mode < 4; ++mode)
+        for (i32 g = 0; g < ESSAIS; ++g) {
+            const i32 eq = g & 1;
+            Match m; m.Initialiser((u32)g + 1u);
+            Jeu j; j.Preparer(m, (u32)g * 17u + 3u);
+            j.AccorderPenalty(m, eq);
+            ia::Adversaire a; a.Preparer(ia::LeNiveau(3), eq, (u32)g * 5u + 1u);
+            Commande c[2];
+            i32 k = 0, tirs = 0, tenu = 0, apres = 0;
+            for (; k < 900 && apres < 60; ++k) {
+                c[0] = c[1] = Commande{};
+                if (mode == 3) c[eq] = a.Jouer(m, j);
+                else if (!tirs && j.reprise.pret && tenu < 28) { c[eq].tir = true; ++tenu; }
+                if (mode < 3 && !tirs) c[eq].dy = (signed char)(g & 2 ? 1 : -1);
+                if (mode == 1 || mode == 2) c[1 - eq].dy = (signed char)(mode == 1 ? c[eq].dy : -c[eq].dy);
+                if (j.reprise.pret && !tirs)
+                    for (i32 i = 0; i < NB_FOOTBALLEURS; ++i)
+                        if (i != j.reprise.tireur && i != LeGardien(1 - eq) && Jeu::EstPenalty(m, eq, m.joueurs[i].x, m.joueurs[i].y)) return 82;
+                if (tirs) ++apres;
+                j.Pas(m, c);
+                tirs += m.Compter(TypeEvenement::Frappe);
+                if (m.Compter(TypeEvenement::But)) { ++(mode == 3 ? machine : buts[mode]); break; }
+                if (m.Compter(TypeEvenement::SortieDeBut) + m.Compter(TypeEvenement::Corner)) { ++dehors; break; }
+            }
+            if (!tirs) return 83;                                     // jamais bloqué
+        }
+    if (detail) printf("penalty, %d essais : %d buts si le gardien parie, %d du bon cote, %d du mauvais, %d tires par la machine ; %d dehors sur %d\n",
+                       ESSAIS, buts[0], buts[1], buts[2], machine, dehors, 4 * ESSAIS);
+    if (buts[0] < ESSAIS * 55 / 100 || buts[0] > ESSAIS * 90 / 100) return 84;
+    if (buts[1] > buts[0] - ESSAIS / 10 || buts[2] < buts[0]) return 85;   // bien choisir son côté aide vraiment
+    // Dans de vrais matchs, il doit rester rare.
+    i32 siffles = 0;
+    for (u32 g = 1; g <= 20; ++g) {
+        Match m; Jeu j;
+        bool avant = false;
+        UnMatch(m, j, 3, g, 2 * PAS_PAR_MI_TEMPS, [&](i32) { const bool p = j.reprise.type == Arret::Penalty; siffles += p && !avant; avant = p; });
+        if (m.periode != Periode::Termine) return 86;
+    }
+    if (detail) printf("20 matchs niveau 3 : %d penaltys\n", siffles);
+    return siffles <= 20 ? 0 : 87;
+}
+
 // Sans rien toucher, la passe d'engagement part seule : le match n'est jamais bloqué.
 static i32 ControlerJamaisBloque() {
     Match m; m.Initialiser(3u);
@@ -296,6 +349,7 @@ int main(int argc, char **) {
     if (i32 r = ControlerGardiens()) return r;
     if (i32 r = ControlerRejeu()) return r;
     if (i32 r = ControlerChanger()) return r;
+    if (i32 r = ControlerPenalty()) return r;
     if (i32 r = ControlerJamaisBloque()) return r;
     if (i32 r = ControlerReseau()) return r;
     return 0;

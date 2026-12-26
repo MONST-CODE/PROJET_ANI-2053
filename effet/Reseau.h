@@ -60,7 +60,7 @@ inline bool LireEtat(const u8 *octets, i32 taille, Jeu &j) {
     const u32 type = r.Octet();
     const i32 equipe = (i32)r.Octet() - 1;
     const u32 pret = r.Octet();
-    if (!r.Fini() || !plans || porteur >= match::NB_FOOTBALLEURS || type > (u32)Arret::CoupFranc || equipe > 1 || pret > 1) return false;
+    if (!r.Fini() || !plans || porteur >= match::NB_FOOTBALLEURS || type > (u32)Arret::Penalty || equipe > 1 || pret > 1) return false;
     for (i32 i = 0; i < match::NB_FOOTBALLEURS; ++i) j.corps[i].endurance = endurance[i];
     j.porteur = porteur;
     j.plans[0] = p[0]; j.plans[1] = p[1];
