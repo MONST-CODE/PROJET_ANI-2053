@@ -1,0 +1,20 @@
+--- a/Kernel/System/NKNetwork/src/NKNetwork/Transport/NkSocket.cpp
++++ b/Kernel/System/NKNetwork/src/NKNetwork/Transport/NkSocket.cpp
+@@ -402,7 +402,7 @@
+ 
+ 		NkString NkAddress::ToString() const noexcept {
+ 			if (mFamily == Family::NK_IP_V4) {
+-				return NkFormat("{}.{}.{}.{}:{}", static_cast<uint32>(mIP.ipv4[0]), static_cast<uint32>(mIP.ipv4[1]),
++				return NkFormat("{0}.{1}.{2}.{3}:{4}", static_cast<uint32>(mIP.ipv4[0]), static_cast<uint32>(mIP.ipv4[1]),
+ 								static_cast<uint32>(mIP.ipv4[2]), static_cast<uint32>(mIP.ipv4[3]),
+ 								static_cast<uint32>(mPort));
+ 			}
+@@ -414,7 +414,7 @@
+ 
+ 		NkString NkAddress::HostString() const noexcept {
+ 			if (mFamily == Family::NK_IP_V4) {
+-				return NkFormat("{}.{}.{}.{}", static_cast<uint32>(mIP.ipv4[0]), static_cast<uint32>(mIP.ipv4[1]),
++				return NkFormat("{0}.{1}.{2}.{3}", static_cast<uint32>(mIP.ipv4[0]), static_cast<uint32>(mIP.ipv4[1]),
+ 								static_cast<uint32>(mIP.ipv4[2]), static_cast<uint32>(mIP.ipv4[3]));
+ 			}
+ 

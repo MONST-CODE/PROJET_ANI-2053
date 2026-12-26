@@ -18,6 +18,7 @@
 #include "NKContainers/Sequential/NkVector.h"
 
 #include "Messages.h"
+#include "Adresses.h"
 
 namespace reseau {
 
@@ -61,6 +62,11 @@ public:
     // Fil du jeu : prend tous les messages arrivés depuis le dernier appel.
     void Recevoir(NkVector<Paquet> &sortie);
 
+    // Les adresses de cette machine, rangées de la plus probable à la moins probable (l'hôte les
+    // affiche). Vide tant que le fil ne les a pas trouvées. Rend leur nombre.
+    static constexpr i32 MAX_ADRESSES = 3;
+    i32 AdressesLocales(AdresseIPv4 sortie[MAX_ADRESSES]);
+
     EtatLien Etat() const { return (EtatLien)mEtat.Load(NkMemoryOrder::NK_ACQUIRE); }
     bool EstHote() const { return mHote; }
 
@@ -71,6 +77,7 @@ public:
 
 private:
     void Boucle();
+    void ChercherAdresses();
     void Poser(EtatLien e) { mEtat.Store((int32)e, NkMemoryOrder::NK_RELEASE); }
 
     net::NkConnectionManager mReseau;
@@ -78,6 +85,8 @@ private:
     threading::NkMutex mVerrou;          // protège les deux boîtes
     NkVector<Paquet> mDeparts;
     NkVector<Paquet> mArrivees;
+    AdresseIPv4 mAdresses[MAX_ADRESSES];   // sous mVerrou aussi
+    i32 mNbAdresses = 0;
 
     NkAtomic<int32> mEtat{(int32)EtatLien::Arrete};
     NkAtomic<bool> mEnMarche{false};
