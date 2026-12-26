@@ -13,7 +13,8 @@ from jengaconfig import *
 # Ajouter ici le nom de chaque nouveau tests/test_*.cpp.
 TESTS = ["test_dix_pas", "test_passe_tir", "test_match_complet",
          "test_messages_reseau", "test_prediction", "test_animation", "test_son",
-         "test_adresses", "test_seance"]
+         "test_adresses", "test_seance", "test_adversaire",
+         "test_effet", "test_guidage", "test_manettes", "test_mise_en_scene"]
 
 for test in TESTS:
    
@@ -32,7 +33,7 @@ with project("JeuMeme"):
     language("C++")
     cppdialect("C++17")
     location(".")
-    files(["ecran/*.cpp", "son/*.cpp", "reseau/*.cpp"])
+    files(["ecran/*.cpp", "son/*.cpp", "reseau/*.cpp", "effet/*.cpp", "manettes/*.cpp"])
     usesonreseau()
     usenkentseukit()
     # Le rendu DX11 de NKCanvas compile ses shaders au lancement (D3DCompile) : la liste
