@@ -27,3 +27,7 @@ Tout ce que l'équipe n'a pas fait elle-même, avec sa source.
   20/12/2026). Aucune image venue d'ailleurs.
 - `ressources/sons/*.wav` (sifflets, frappe, passe, tacle, chute, but, foule, musique du menu) : synthétisés par
   notre programme `outils/fabrique_sons.cpp` (membre B, 20/12/2026). Aucun son venu d'ailleurs.
+
+## Bibliothèques liées dans le programme (26/12/2026, D12)
+- **libstdc++ et libgcc** (GCC, Free Software Foundation) : GPL 3 avec la GCC Runtime Library Exception.
+- **winpthreads** (projet mingw-w64) : licence MIT et BSD. Les trois viennent de MSYS2 (ucrt64).

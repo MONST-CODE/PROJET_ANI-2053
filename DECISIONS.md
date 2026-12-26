@@ -102,3 +102,22 @@ Une décision par semaine au moins : le problème, deux options, le choix, la ra
 - **Choix** : B.
 - **Raison** : l'à-coup tombe au pire moment (le coup d'envoi), alors que pendant l'écran de chargement il ne gêne
   personne. Coût mesuré : environ 465 ms de plus au chargement ; plus aucune image du match au-delà de 33 ms.
+
+## D12 (S4, 26/12/2026) : comment le jeu démarre sur une machine sans MSYS2
+- **Problème** : `JeuMeme.exe` demandait `libstdc++-6.dll` et `libgcc_s_seh-1.dll` (qui demandent à leur tour
+  `libwinpthread-1.dll`). Elles viennent de MSYS2 : chez un testeur, le jeu ne se serait pas ouvert.
+- **Option A** : copier ces trois DLL dans le zip. **Option B** : les lier dans le programme (`-static`).
+- **Choix** : B.
+- **Raison** : rien à oublier dans le zip, et aucune chance de charger la mauvaise version trouvée dans le PATH.
+  Coût mesuré : le programme passe de 18,5 à 21,1 Mo. `staticruntime()` de Jenga ne suffisait pas
+  (`libwinpthread-1.dll` restait demandée). Vérifié avec `objdump` : il ne reste que des DLL de Windows.
+
+## D13 (S5, prise en avance le 26/12/2026) : comment l'invité trouve l'adresse de l'hôte
+- **Problème** : l'écran de l'invité dit « l'adresse s'affiche sur l'écran de l'hôte », mais l'hôte affichait
+  « commande ipconfig ». Un testeur ne tapera pas ipconfig. Et la machine du membre B a trois adresses, dont deux
+  de cartes virtuelles (WSL, Hyper-V).
+- **Option A** : chercher les parties du réseau tout seul (diffusion). **Option B** : afficher l'adresse en grand.
+- **Choix** : B.
+- **Raison** : la diffusion est souvent bloquée par le Wi-Fi d'une école et par le pare-feu, et ajoute un message au
+  protocole juste avant les essais. B tient dans `reseau/Adresses.h`, pur et testé : l'adresse la plus probable
+  en grand, les autres en petit. À revoir si les testeurs se trompent en la tapant.
