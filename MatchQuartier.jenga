@@ -14,7 +14,8 @@ from jengaconfig import *
 TESTS = ["test_dix_pas", "test_passe_tir", "test_match_complet",
          "test_messages_reseau", "test_prediction", "test_animation", "test_son",
          "test_adresses", "test_seance", "test_adversaire",
-         "test_effet", "test_guidage", "test_manettes", "test_mise_en_scene"]
+         "test_effet", "test_guidage", "test_manettes", "test_mise_en_scene",
+         "test_sauvegarde"]
 
 for test in TESTS:
    

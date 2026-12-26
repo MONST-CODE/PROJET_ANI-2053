@@ -197,3 +197,16 @@ Le même « joueur moyen » supposé, avec l'aide aux commandes (D16), 20 matchs
   20,2 ms, aucune au-delà de 33 ms.
 
 **Pas mesuré** : la difficulté pour un vrai joueur. Tous ces matchs opposent deux ordinateurs.
+## S4 : fermeture brutale avec la sauvegarde (26/12/2026, membre A)
+Machine du membre A (25P921) : PC portable sous Windows (64 bits), construction Debug.
+Méthode : match contre la machine, `Stop-Process -Name JeuMeme -Force` pendant la première mi-temps,
+puis relance du jeu et touche 1.
+
+| Quoi | Relevé |
+| :--- | :--- |
+| Dernière sauvegarde avant l'arrêt | `partie_en_cours.txt`, 465 octets, pas 1500 (25 s de jeu), score 0-0 |
+| Moment de l'arrêt | entre 25 et 30 s de jeu (la sauvegarde suivante, à 30 s, n'a pas été écrite) |
+| Après la reprise | « Partie reprise », 25 s de jeu, score 0-0 |
+
+- Ce qui est perdu : moins de 5 s de jeu, et l'élan des joueurs (`effet/` repart de corps arrêtés).
+- Ce qui est gardé : le score, le temps de jeu, la mi-temps, les positions et le ballon.

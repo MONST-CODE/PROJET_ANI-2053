@@ -199,3 +199,17 @@ Une décision par semaine au moins : le problème, deux options, le choix, la ra
   n'a pas le temps de voir partir le ballon : il choisit un côté. Le joueur qui défend le choisit avec haut ou bas.
 - **Réglé en mesurant** : le premier gardien arrêtait tout du bon côté (0 but sur 200). Voir `MESURES.md`.
 - **À décider avec le membre A** : les tirs au but en cas d'égalité (notés « en extension » dans la fiche).
+
+## D21 (S4, 26/12/2026) : comment sauvegarder la partie en cours
+- **Problème** : l'essai de fermeture brutale du membre B (MESURES.md, S4) perd tout le match en cours.
+- **Option A** : un fichier binaire, copie des octets de `Match`. **Option B** : un texte, une clé par ligne,
+  protégé par l'empreinte de l'état.
+- **Choix** : B (`regles/Sauvegarde.h`, `FORMAT.md`).
+- **Raison** : A dépend du compilateur (alignement, taille des `enum`) et ne se lit pas ; B se relit à
+  l'identique sur toute machine (vérifié par `test_sauvegarde` : la partie relue reste identique, pas après
+  pas, jusqu'au coup de sifflet final), s'ouvre dans un éditeur, et l'empreinte (déjà là pour le rejeu)
+  détecte un fichier coupé ou abîmé. Environ 430 caractères toutes les 5 s.
+- **Limites** : seul `regles/` est écrit ; `effet/` (D18) repart d'un état neuf, sans engagement. La reprise
+  est automatique au coup d'envoi suivant, sans question : un écran « reprendre ou non ? » toucherait les menus
+  (membre B) juste avant les essais de S5. À revoir avec lui si les testeurs sont surpris.
+

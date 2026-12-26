@@ -47,6 +47,7 @@
 #include "NKLogger/NkLog.h"
 
 #include "../regles/Regles.h"
+#include "../regles/Sauvegarde.h"
 #include "../ia/Adversaire.h"
 #include "../effet/Affichage.h"
 #include "../effet/Guidage.h"
@@ -87,6 +88,8 @@ constexpr float64 DELAI_CONNEXION_S = 10.0;
 // 12 s en S4 (MESURES.md). En match, l'autre machine envoie 20 à 60 messages par seconde : trois
 // secondes de silence, c'est qu'elle est tombée. On n'attend pas le moteur.
 constexpr float32 DELAI_SILENCE_S = 3.f;
+// S4 : seul ou hôte, la partie en cours est écrite toutes les 5 s de jeu (D21, FORMAT.md).
+constexpr i32 PAS_ENTRE_SAUVEGARDES = 5 * match::PAS_PAR_SECONDE;
 
 enum class Ecran { Chargement, Menu, Niveau, Adresse, Attente, Match, Fin };
 enum class Mode { Seul, Hote, Invite };
@@ -373,6 +376,9 @@ protected:
         mJeu.aide[0] = mAideAuxCommandes; mJeu.aide[1] = true;
         mJeu.plans[MonEquipe()] = mPlan;
         mJeu.Preparer(mMatch, graine);
+        // Un match laissé en plein milieu (fenêtre fermée, processus tué) reprend où il en était.
+        // L'invité, lui, reçoit l'état de l'hôte. Les lancements de mesure et d'essai partent de zéro.
+        const bool repris = mMode != Mode::Invite && mImagesAMesurer == 0 && mPenaltyDEssai < 0 && ReprendrePartie();
         if (mPenaltyDEssai == 0 || mPenaltyDEssai == 1) mJeu.AccorderPenalty(mMatch, mPenaltyDEssai);
         mAvant = mMatch;
         mDerniereInvite = mDerniereTouche = effet::Commande{};
@@ -402,9 +408,60 @@ protected:
         // chargement ont leur propre mesure (chargement_fil_ms, envoi_gpu_ms).
         mMesureImage.Effacer();
         mEcran = Ecran::Match;
-        Annoncer("Coup d'envoi", NkColor2D(255, 255, 255, 255));
+        Annoncer(repris ? "Partie reprise" : "Coup d'envoi", NkColor2D(255, 255, 255, 255));
         mSon.Jouer(son::Bruitage::Sifflet);
         if (mMode == Mode::Invite) EnvoyerPlan();
+    }
+
+    // -----------------------------------------------------------------------------------------
+    // La partie en cours (S4, membre A) : le texte vient de regles/Sauvegarde.h, ici on ne fait
+    // que le poser sur le disque. Écriture dans .tmp puis remplacement, comme les réglages du son :
+    // un processus tué pendant l'écriture laisse l'ancienne partie, jamais un fichier à moitié écrit.
+    // -----------------------------------------------------------------------------------------
+    NkString CheminPartie() const { return mRacine + "/partie_en_cours.txt"; }
+
+    void EnregistrerPartie() {
+        char texte[match::TAILLE_SAUVEGARDE];
+        if (match::EcrireSauvegarde(mMatch, texte, match::TAILLE_SAUVEGARDE) == 0) return;
+        const NkString chemin = CheminPartie();
+        const NkString temporaire = chemin + ".tmp";
+        if (!NkFile::WriteAllText(temporaire.CStr(), texte)) {
+            logger.Error("[Sauvegarde] Ecriture impossible : {0}", temporaire.CStr());
+            return;
+        }
+        if (NkFile::Exists(chemin.CStr())) NkFile::Delete(chemin.CStr());
+        NkFile::Move(temporaire.CStr(), chemin.CStr());
+    }
+
+    // Rend vrai si une partie inachevée a été relue dans mMatch. Si le processus a été tué entre
+    // l'effacement de l'ancien fichier et le renommage, seul le .tmp existe : on le prend, l'empreinte
+    // dit s'il est complet. Seul regles/ est sauvegardé : effet/ repart de corps arrêtés et d'un ballon
+    // libre, le jeu continue là où il était, sans engagement (FORMAT.md).
+    bool ReprendrePartie() {
+        const NkString chemin = CheminPartie();
+        const NkString temporaire = chemin + ".tmp";
+        const char *source = NkFile::Exists(chemin.CStr()) ? chemin.CStr()
+                           : NkFile::Exists(temporaire.CStr()) ? temporaire.CStr() : nullptr;
+        if (!source) return false;
+        const NkString texte = NkFile::ReadAllText(source);
+        match::Match lu;
+        if (!match::LireSauvegarde(texte.CStr(), lu) || lu.periode == match::Periode::Termine) {
+            logger.Info("[Sauvegarde] {0} illisible ou match fini : nouveau match.", source);
+            return false;
+        }
+        mMatch = lu;
+        mJeu.reprise = effet::Reprise{};
+        mJeu.porteur = mJeu.receveur = -1;
+        mJeu.dansLesMains = false;
+        logger.Info("[Sauvegarde] Partie reprise au pas {0}, score {1}-{2}.", mMatch.pas, mMatch.score[0], mMatch.score[1]);
+        return true;
+    }
+
+    void EffacerPartie() {
+        const NkString chemin = CheminPartie();
+        const NkString temporaire = chemin + ".tmp";
+        if (NkFile::Exists(chemin.CStr())) NkFile::Delete(chemin.CStr());
+        if (NkFile::Exists(temporaire.CStr())) NkFile::Delete(temporaire.CStr());
     }
 
     void RetourMenu(const char *pourquoi) {
@@ -611,6 +668,13 @@ protected:
             ApresPas(mMatch, but);
         }
         ApresEvenements(mMatch.evenements, mMatch.nbEvenements);
+        if (mImagesAMesurer == 0 && mPenaltyDEssai < 0) {
+            if (mMatch.periode == match::Periode::Termine) {
+                if (!fini) EffacerPartie();                       // match fini : rien à reprendre
+            } else if (mMatch.pas % PAS_ENTRE_SAUVEGARDES == 0) {
+                EnregistrerPartie();
+            }
+        }
 
         if (mMode == Mode::Hote) {
             u8 octets[reseau::TAILLE_MAX_MESSAGE];

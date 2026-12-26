@@ -40,6 +40,11 @@ Tout ce que l'équipe n'a pas fait elle-même, avec sa source.
 - La jauge de tir, le plan de jeu et la place des boutons sur la manette suivent les habitudes des jeux de football
   sur console. Aucun nom, image, son, menu ni code de ces jeux. Les surnoms des footballeurs sont inventés.
 
+## (membre A) (YOUBISSI NGATCHEUSSI DAVID 25P921)
+- j'ai procédé à l'écriture de la sauvegarde de la partie (`regles/Sauvegarde.h`,
+  `tests/test_sauvegarde.cpp`, `FORMAT.md`, D21, sauvegarde et reprise dans `ecran/NkCanvasGUIApp.cpp`).
+  Relu, testé et repris ensuite par moi
+
 ## Aide d'une IA (membre B)
 **Claude (Anthropic), dans Claude Code**, à la demande du membre B (NLOMO ONANA BRUNO EDIN ZAMBA, 25P937). Le membre B
 a choisi ce qu'il fallait faire, joué, signalé ce qui n'allait pas et décidé ; l'IA a écrit l'essentiel du code et le
