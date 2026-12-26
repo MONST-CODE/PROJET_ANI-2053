@@ -9,7 +9,7 @@ Ce dossier contient ce que nous avons **ajouté** au sujet : il se pose autour d
 | `Tactique.h` | le plan de jeu : dispositif, consigne en attaque, consigne en défense |
 | `Physique.h` | élan, freinage, sprint, endurance, chocs avec masses, rebonds |
 | `Guidage.h` | du clavier, du stick ou de la croix aux huit directions (diagonales) |
-| `Jeu.h` | le tout : jauge, conduite de balle, contrôle, tacle glissé, gardiens, partenaires, coups de pied arrêtés |
+| `Jeu.h` | le tout : jauge, conduite de balle, contrôle, tacle glissé, gardiens, partenaires, coups de pied arrêtés, penalty |
 | `Prediction.h` | l'invité prédit son footballeur avec la même physique |
 | `Reseau.h` | les deux messages de plus : plan de jeu, état |
 | `Affichage.h/.cpp` | la jauge, les noms, l'écran « Plan de jeu » (le seul fichier qui touche au moteur) |

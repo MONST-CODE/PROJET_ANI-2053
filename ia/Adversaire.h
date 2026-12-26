@@ -92,6 +92,11 @@ struct Adversaire {
         if (jeu.reprise.equipe >= 0) {
             if (jeu.reprise.equipe != equipe || !jeu.reprise.pret) { tenir = 0; touche = effet::Frappe::Aucune; return c; }
             if (tenir == 0 && jeu.reprise.pretDepuis > 25 + n.reaction && touche == effet::Frappe::Aucune) {
+                if (jeu.reprise.type == effet::Arret::Penalty) {
+                    const i32 cote = De(5);                                 // deux fois sur cinq à gauche, deux à droite, une au milieu
+                    Appuyer(effet::Frappe::Tir, .52f, effet::Unite({(float)m.Sens(equipe), cote < 2 ? 1.f : cote < 4 ? -1.f : 0.f}));
+                    return Tenir(c);
+                }
                 const bool loin = jeu.reprise.type == effet::Arret::Corner || jeu.reprise.type == effet::Arret::SortieDeBut;
                 Appuyer(loin ? effet::Frappe::Lob : effet::Frappe::Passe, .45f, VersLePlusLibre(m, moi));
             }

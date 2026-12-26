@@ -37,8 +37,12 @@ struct Jauge {
     i32 attente = 0;
 };
 constexpr float ZONE_ROUGE = .84f;
+constexpr float PLONGEON = 35.f;    // mm par pas, sur un penalty
 
-enum class Arret : unsigned char { Aucun, Engagement, Touche, Corner, SortieDeBut, CoupFranc };
+enum class Arret : unsigned char { Aucun, Engagement, Touche, Corner, SortieDeBut, CoupFranc, Penalty };
+
+// La surface dessinée au sol : 5 m sur 12 m, le point de penalty à 4 m du but.
+constexpr float SURFACE_LONG = 5000.f, SURFACE_LARGE = 6000.f, POINT_PENALTY = 4000.f;
 
 struct Reprise {
     Arret type = Arret::Aucun;
@@ -121,11 +125,29 @@ struct Jeu {
         for (i32 eq = 0; eq < 2; ++eq) if (change[eq]) m.Signaler(match::TypeEvenement::Changement, eq, m.joueurs[m.actif[eq]].x, m.joueurs[m.actif[eq]].y);
 
         const bool coupe = Arbitrer(m, px, py, ancienPorteur);
-        for (i32 eq = 0; eq < 2; ++eq) if (coups[eq].part && !coupe) Partir(m, eq, coups[eq], ballonAvant, hautAvant);
+        for (i32 eq = 0; eq < 2; ++eq) if (coups[eq].part && !coupe) {
+            if (reprise.type == Arret::Penalty) Plonger(m, 1 - eq, c[1 - eq].dy);
+            Partir(m, eq, coups[eq], ballonAvant, hautAvant);
+        }
         if (m.periode == match::Periode::Termine) return;
         Bouger(m, voulu, sprint);
         Montrer(m, coups);
         for (i32 eq = 0; eq < 2; ++eq) { tacleAvant[eq] = c[eq].tacle; changerAvant[eq] = c[eq].changer; }
+    }
+
+    // Une faute subie ici donne-t-elle un penalty à `equipe` ? regles/ ne siffle qu'un coup franc.
+    static bool EstPenalty(const Match &m, i32 equipe, i32 x, i32 y) {
+        return (float)(x * m.Sens(equipe)) > (float)match::DEMI_LONGUEUR - SURFACE_LONG && Abs((float)y) < SURFACE_LARGE;
+    }
+    // Le meilleur tireur debout s'avance.
+    void AccorderPenalty(Match &m, i32 equipe) {
+        Reprise r;
+        r.type = Arret::Penalty;
+        r.equipe = equipe;
+        r.lieu = {(float)m.Sens(equipe) * ((float)match::DEMI_LONGUEUR - POINT_PENALTY), 0.f};
+        for (i32 i = equipe * 5; i < equipe * 5 + 4; ++i)
+            if (r.tireur < 0 || LaFiche(i).tir - (corps[i].chute ? 100 : 0) > LaFiche(r.tireur).tir - (corps[r.tireur].chute ? 100 : 0)) r.tireur = i;
+        Reprendre(m, r);
     }
 
     // À qui irait la passe, dans la direction `dir` (l'écran l'entoure de points).
@@ -242,7 +264,8 @@ private:
                 but = nous ? SeDemarquer(m, eq, but) : Marquer(m, eq, but, marque);
                 vite = corps[i].endurance > .4f && Norme(but - p) > (nous && plans[eq].attaque == Attaque::Direct ? 2500.f : 4500.f);
             }
-            if (arretDeJeu && reprise.equipe != eq) but = Reculer(but);
+            if (arretDeJeu && reprise.type == Arret::Penalty) but = HorsSurface(m, but);
+            else if (arretDeJeu && reprise.equipe != eq) but = Reculer(but);
             for (i32 k = eq * 5; k < eq * 5 + 4; ++k) {          // ne pas se marcher dessus
                 if (k == i) continue;
                 const Vec ecart = p - Ou(m.joueurs[k]);
@@ -270,7 +293,10 @@ private:
             if ((g.x * (float)sens > 5200.f && d.x * (float)sens > 0.f)) d.x = 0.f;
             if (Abs(g.y) > 5500.f && d.y * g.y > 0.f) d.y = 0.f;
         }
-        if (arretDeJeu && reprise.equipe != eq && Norme(p - reprise.lieu) < 3000.f) d = Unite(p - reprise.lieu);
+        if (arretDeJeu && reprise.type == Arret::Penalty) {
+            const Vec dehors = HorsSurface(m, p + d * 400.f);
+            d = Norme(dehors - p) < 180.f ? Vec{} : Unite(dehors - p);
+        } else if (arretDeJeu && reprise.equipe != eq && Norme(p - reprise.lieu) < 3000.f) d = Unite(p - reprise.lieu);
         voulu[moi] = d;
         sprint[moi] = c.sprint;
     }
@@ -313,11 +339,19 @@ private:
         return n >= 3200.f ? but : reprise.lieu + (n > 1.f ? e * (1.f / n) : Vec{1.f, 0.f}) * 3200.f;
     }
 
+    // Pendant un penalty, seuls le tireur et le gardien restent devant le but.
+    Vec HorsSurface(const Match &m, Vec but) const {
+        const float s = (float)m.Sens(reprise.equipe), bord = (float)match::DEMI_LONGUEUR - SURFACE_LONG - 700.f;
+        if (but.x * s > bord) but.x = bord * s;
+        return but;
+    }
+
     void DeciderGardien(Match &m, i32 eq, Vec voulu[], bool sprint[]) {
         const i32 g = LeGardien(eq);
         Corps &k = corps[g];
         const Vec p = Ou(m.joueurs[g]), but = But(m, eq), b = Ou(m.ballon);
         const float sens = (float)m.Sens(eq);
+        if (reprise.type == Arret::Penalty && reprise.equipe != eq) { voulu[g] = Vers(p, but + Vec{250.f * sens, 0.f}); return; }
         if (reprise.equipe >= 0) {
             voulu[g] = Vers(p, reprise.type == Arret::Engagement ? PlaceDepart(m, g) : but + Vec{900.f * sens, Borne(b.y * .2f, -1500.f, 1500.f)});
             return;
@@ -390,6 +424,12 @@ private:
             if (reprise.type == Arret::Engagement)
                 for (i32 i = 0; i < match::NB_FOOTBALLEURS; ++i)
                     if (Norme(PlaceDepart(m, i) - Ou(m.joueurs[i])) > 1500.f) enPlace = false;
+            if (reprise.type == Arret::Penalty) {
+                const i32 g = LeGardien(1 - reprise.equipe);
+                enPlace = Norme(Ou(m.joueurs[g]) - But(m, 1 - reprise.equipe)) < 700.f;
+                for (i32 i = 0; i < match::NB_FOOTBALLEURS; ++i)
+                    if (i != reprise.tireur && i != g && Norme(HorsSurface(m, Ou(m.joueurs[i])) - Ou(m.joueurs[i])) > 300.f) enPlace = false;
+            }
             reprise.pret = (arrive && enPlace) || (arrive && reprise.depuis > 200);
             if (!reprise.pret && reprise.depuis > 300) {        // coincé : on ne bloque jamais le match
                 const Vec p = PlaceTireur(m);
@@ -435,8 +475,20 @@ private:
         coup.dy = c.dy;
         // Pas de tir sur une touche ni sur un engagement.
         if (coup.frappe == Frappe::Tir && (reprise.type == Arret::Touche || reprise.type == Arret::Engagement)) coup.frappe = Frappe::Passe;
+        if (reprise.type == Arret::Penalty) coup.frappe = Frappe::Tir;       // quelle que soit la touche
         if (coup.frappe == Frappe::Tir) e.tir = true; else e.passe = true;
         j = Jauge{};
+    }
+
+    // À quatre mètres, un gardien n'a pas le temps de voir : il choisit un côté au moment de la frappe. Celui
+    // qui défend le choisit avec haut ou bas ; sinon le gardien parie, ou reste au milieu une fois sur cinq.
+    void Plonger(const Match &m, i32 eq, i32 cote) {
+        const i32 g = LeGardien(eq);
+        if (!corps[g].Libre()) return;
+        if (cote == 0) { if (Chance(.2f)) return; cote = Chance(.5f) ? 1 : -1; }
+        corps[g].glisse = 20;
+        corps[g].v = {0.f, (float)cote * (PLONGEON + 20.f * qualite[eq])};
+        (void)m;
     }
 
     // regles/ vient de jouer la frappe à sa façon : on lui donne la force, la visée et l'effet voulus.
@@ -682,7 +734,8 @@ private:
                     if (r.tireur < 0 || d < min) { r.tireur = i; min = d; }
                 }
             }
-            Reprendre(m, r);
+            if (type == Arret::CoupFranc && r.equipe == ev.equipe && EstPenalty(m, ev.equipe, ev.x, ev.y)) AccorderPenalty(m, ev.equipe);
+            else Reprendre(m, r);
         }
         return coupe;
     }
