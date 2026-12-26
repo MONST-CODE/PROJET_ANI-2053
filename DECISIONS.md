@@ -213,3 +213,15 @@ Une décision par semaine au moins : le problème, deux options, le choix, la ra
   est automatique au coup d'envoi suivant, sans question : un écran « reprendre ou non ? » toucherait les menus
   (membre B) juste avant les essais de S5. À revoir avec lui si les testeurs sont surpris.
 
+## D22 (S4, 26/12/2026) : quelles règles du football le jeu applique
+- **Problème** : « toutes les règles du football » comprennent le hors-jeu, les cartons, les fautes cumulées.
+  Le sujet J08 demande « fautes, coups francs, touches » pour un 5 contre 5 de quartier.
+- **Option A** : les règles du foot à 5 (futsal, foot de quartier), sans hors-jeu. **Option B** : ajouter le hors-jeu
+  du football à 11.
+- **Choix** : A.
+- **Raison** : le foot à 5 et le futsal se jouent sans hors-jeu ; sur 40 m sur 20 m avec cinq joueurs, il couperait le
+  jeu sans cesse. Déjà en place : passe, tir, but, touche, corner, sortie de but relancée par le gardien, faute sur tacle
+  et coup franc, deux mi-temps avec changement de côté et vainqueur (`regles/`, `test_match_complet`) ; penalty, gardien
+  qui prend le ballon à la main dans sa surface et le relance en 5 s au plus, adversaires écartés sur les arrêts de jeu
+  (`effet/`, D18 et D20).
+- **Pas fait, volontairement** : cartons, fautes cumulées, passe en retrait au gardien, tirs au but en cas d'égalité.
