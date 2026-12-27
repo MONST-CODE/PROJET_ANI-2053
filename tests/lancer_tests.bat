@@ -6,7 +6,7 @@ cd /d "%~dp0\.."
 if not exist Build\tests mkdir Build\tests
 set ECHEC=0
 for %%F in (tests\test_*.cpp) do (
-  clang++ -std=c++17 -Wall -Wextra -o Build\tests\%%~nF.exe %%F 2> Build\tests\%%~nF.log
+  clang++ -std=c++17 -O2 -Wall -Wextra -o Build\tests\%%~nF.exe %%F 2> Build\tests\%%~nF.log
   if errorlevel 1 (
     echo ECHEC  %%~nF ^(compilation, voir Build\tests\%%~nF.log^)
     set ECHEC=1

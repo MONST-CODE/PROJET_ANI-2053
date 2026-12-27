@@ -28,7 +28,8 @@ using u32 = match::u32;
 using u8  = unsigned char;
 
 // Change dès que la forme d'un message change : un invité d'une autre version est refusé.
-constexpr u8 VERSION_PROTOCOLE = 1;
+// 2 (S5) : un octet de plus par entrée (sprint, passe en l'air), et les messages Plan et Etat (effet/).
+constexpr u8 VERSION_PROTOCOLE = 2;
 
 // Plus petit que la charge utile d'un paquet NKNetwork (kNkMaxPayloadSize = 1380 octets).
 constexpr i32 TAILLE_MAX_MESSAGE = 1200;
@@ -48,6 +49,8 @@ enum class TypeMessage : u8 {
     Ping       = 5,   // invité -> hôte : mesure de la latence
     Pong       = 6,   // hôte -> invité : le ping renvoyé tel quel
     AuRevoir   = 7,   // l'un ou l'autre quitte la partie
+    Plan       = 8,   // invité -> hôte, canal fiable : son plan de jeu (effet/Reseau.h)
+    Etat       = 9,   // hôte -> invité, tous les 6 pas : endurance, porteur... (effet/Reseau.h)
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -166,6 +169,7 @@ struct MessageEntrees {
     u32 instantaneRecu = 0;
     i32 nombre = 0;
     match::Entree entrees[ENTREES_PAR_MESSAGE];
+    u8 plus[ENTREES_PAR_MESSAGE] = {};      // bit 0 : sprint, bit 1 : passe en l'air
 };
 
 inline i32 EcrireEntrees(const MessageEntrees &m, u8 *sortie, i32 capacite) {
@@ -175,7 +179,7 @@ inline i32 EcrireEntrees(const MessageEntrees &m, u8 *sortie, i32 capacite) {
     w.Mot32(m.dernierNumero);
     w.Mot32(m.instantaneRecu);
     w.Octet((u32)m.nombre);
-    for (i32 i = 0; i < m.nombre; ++i) w.Octet(CoderEntree(m.entrees[i]));
+    for (i32 i = 0; i < m.nombre; ++i) { w.Octet(CoderEntree(m.entrees[i])); w.Octet(m.plus[i]); }
     return w.ok ? w.taille : 0;
 }
 
@@ -188,7 +192,7 @@ inline bool LireEntrees(const u8 *octets, i32 taille, MessageEntrees &m) {
     if (m.nombre > ENTREES_PAR_MESSAGE) return false;
     // On ne peut pas avoir plus d'entrées que de numéros déjà donnés.
     if ((u32)m.nombre > m.dernierNumero) return false;
-    for (i32 i = 0; i < m.nombre; ++i) m.entrees[i] = DecoderEntree(r.Octet());
+    for (i32 i = 0; i < m.nombre; ++i) { m.entrees[i] = DecoderEntree(r.Octet()); m.plus[i] = (u8)(r.Octet() & 3u); }
     return r.Fini();
 }
 
@@ -340,6 +344,9 @@ struct FileEntrees {
     u32 dernierRecu = 0;       // plus grand numéro reçu
     u32 dernierApplique = 0;   // numéro de la dernière entrée jouée par l'hôte
     match::Entree tenue;       // la direction qu'on garde quand rien n'est arrivé
+    u8 plus[CAPACITE] = {};    // sprint et passe en l'air de chaque entrée
+    u8 plusPris = 0;           // ceux de l'entrée que Prendre() vient de rendre
+    bool manque = false;       // Prendre() n'avait rien : l'entrée rendue est devinée
 
     void Recevoir(const MessageEntrees &m) {
         for (i32 k = m.nombre - 1; k >= 0; --k) {           // de la plus ancienne à la plus récente
@@ -348,6 +355,7 @@ struct FileEntrees {
             if (nombre == CAPACITE) Retirer();               // file pleine : la plus vieille part
             const i32 i = (debut + nombre) % CAPACITE;
             file[i] = m.entrees[k];
+            plus[i] = m.plus[k];
             numeros[i] = numero;
             ++nombre;
             dernierRecu = numero;
@@ -356,12 +364,14 @@ struct FileEntrees {
     }
 
     match::Entree Prendre() {
-        if (nombre == 0) {
+        manque = nombre == 0;
+        if (manque) {
             match::Entree e;
             e.dx = tenue.dx; e.dy = tenue.dy;
             return e;
         }
         const match::Entree e = file[debut];
+        plusPris = plus[debut];
         dernierApplique = numeros[debut];
         Retirer();
         tenue = e;
@@ -374,6 +384,7 @@ private:
     // La plus vieille entrée est sautée, mais ses boutons passent à la suivante.
     void Fusionner() {
         const match::Entree vieille = file[debut];
+        const u8 vieuxPlus = plus[debut];
         dernierApplique = numeros[debut];
         Retirer();
         match::Entree &suivante = file[debut];
@@ -381,6 +392,7 @@ private:
         suivante.passe = suivante.passe || vieille.passe;
         suivante.changer = suivante.changer || vieille.changer;
         suivante.tacle = suivante.tacle || vieille.tacle;
+        plus[debut] = (u8)(plus[debut] | vieuxPlus);
     }
 };
 

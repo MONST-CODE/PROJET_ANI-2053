@@ -15,6 +15,7 @@
 #include "NKImage/Core/NkImage.h"
 
 #include "Animation.h"
+#include "Effets.h"
 
 namespace ecran {
 
@@ -41,6 +42,8 @@ struct Vue {
 
     NkVec2f Ecran(float32 xmm, float32 ymm) const { return NkVec2f{cx + xmm * echelle, cy + ymm * echelle}; }
     float32 Pixels(float32 mm) const { return mm * echelle; }
+    // 1 pour le terrain entier ; tout ce qui se mesure en pixels (corps, lignes) grandit avec lui.
+    float32 Zoom() const { return echelle / .026f; }
 };
 
 // Un corps prêt à dessiner (positions en millimètres, déjà interpolées).
@@ -49,6 +52,8 @@ struct CorpsAffiche {
     i32 direction = 0;          // 0..15
     ImagePlanche image;
     Planche planche = Planche::FootballeurRouge;
+    bool aPortee = false;       // il peut jouer le ballon : son anneau se remplit
+    bool cible = false;         // la passe irait vers lui
     i32 marque = -1;            // 0 ou 1 : footballeur commandé par l'humain de cette équipe
 };
 
@@ -68,7 +73,12 @@ public:
     bool Initialiser(NkIRenderer2D &moteur, const NkImage images[(i32)Planche::Nombre]);
     bool PoliceChargee() const { return mPolice.IsValid(); }
 
-    void Terrain(NkRenderer2D &r, const Vue &v) const;
+    // `joie` : de 0 (le public est assis) à 1 (il saute). `temps` : en secondes.
+    void Terrain(NkRenderer2D &r, const Vue &v, float32 joie = 0.f, float32 temps = 0.f) const;
+    void SousLesCorps(NkRenderer2D &r, const Vue &v, const Effets &e) const;   // la traînée du ballon
+    void SurLesCorps(NkRenderer2D &r, const Vue &v, const Effets &e) const;    // poussière et confettis
+    // Le radar : tout le terrain en petit, `cadre` montre ce que la caméra voit.
+    void Radar(NkRenderer2D &r, const Vue &v, const CorpsAffiche *corps, i32 nombre, const BallonAffiche &b, float32 cx, float32 y) const;
     // Les corps triés du haut vers le bas de l'écran : celui du bas passe devant.
     void Corps(NkRenderer2D &r, const Vue &v, CorpsAffiche *corps, i32 nombre, const BallonAffiche &ballon) const;
 
