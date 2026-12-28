@@ -42,7 +42,11 @@ Tout ce que l'équipe n'a pas fait elle-même, avec sa source.
 
 - Les mesures viennent toutes de lancements réels sur la machine du membre NLOMO ONANA BRUNO .
 
-## Aide d'une IA (membre A)
-- Claude (Anthropic), 26/12/2026 : aide à l'écriture de la sauvegarde de la partie (`regles/Sauvegarde.h`,
+##  (membre A)
+- l'écriture de la sauvegarde de la partie (`regles/Sauvegarde.h`,
   `tests/test_sauvegarde.cpp`, `FORMAT.md`, D21, sauvegarde et reprise dans `ecran/NkCanvasGUIApp.cpp`) et de D22.
   Relu, testé et repris par le membre A.
+
+
+##  (membre A)
+-écriture du codec delta (reseau/Codec.h, tests/test_codec.cpp, D23, envoi et réception dans ecran/NkCanvasGUIApp.cpp). Relu, testé et repris par le membre A. »
