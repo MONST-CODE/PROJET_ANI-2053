@@ -225,3 +225,22 @@ Une décision par semaine au moins : le problème, deux options, le choix, la ra
   qui prend le ballon à la main dans sa surface et le relance en 5 s au plus, adversaires écartés sur les arrêts de jeu
   (`effet/`, D18 et D20).
 - **Pas fait, volontairement** : cartons, fautes cumulées, passe en retrait au gardien, tirs au but en cas d'égalité.
+
+## D23 (S5, 28/12/2026) : comment n'envoyer que ce qui a changé
+- **Problème** : le sujet demande d'envoyer « seulement les changements ». L'instantané complet (D8) fait 139 octets,
+  20 fois par seconde : 2 780 octets/s utiles de l'hôte vers l'invité.
+- **Option A** : un delta depuis l'instantané précédent. **Option B** : un delta depuis le dernier instantané que
+  l'invité a **acquitté** (`MessageEntrees::instantaneRecu`, déjà en place depuis S3).
+- **Choix** : B (`reseau/Codec.h`, message `InstantaneDelta`, protocole version 3).
+- **Raison** : avec A, un seul message perdu rend tous les suivants illisibles. Avec B, l'invité a toujours la
+  référence : un message perdu est simplement remplacé par le suivant. Sans référence commune (début du match,
+  invité en retard de plus de 32 instantanés), l'hôte renvoie l'instantané complet.
+- **Forme** : l'état vu comme 76 nombres ; un masque de 10 octets dit lesquels ont changé ; chaque changement est une
+  différence écrite en 1 octet le plus souvent. Sans perte : l'invité retrouve la même `Empreinte()` que l'hôte.
+- **Mesuré** (`tests/test_codec.cpp`, regles/ seules, un match entier) : 46,7 octets par instantané en moyenne ;
+  avec 25 % de messages perdus et mélangés, chaque instantané lu est exact. Avec `effet/` (dix footballeurs qui
+  bougent, accusé reçu 100 ms plus tard), simulation hors du jeu : 79,9 octets en moyenne, 124 au pire, soit
+  environ 1 600 octets/s au lieu de 2 780. **Reste à mesurer dans le vrai jeu**, hôte et invité (MESURES.md).
+- **Si ce n'est pas assez** : écrire la différence avec la position prédite (position + vitesse) au lieu de la position
+  de la référence ; la plupart des changements tiendraient alors en zéro.
+

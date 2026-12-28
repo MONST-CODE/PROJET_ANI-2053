@@ -57,6 +57,7 @@
 #include "../son/Son.h"
 #include "../reseau/Transport.h"
 #include "../reseau/Messages.h"
+#include "../reseau/Codec.h"
 #include "Animation.h"
 #include "Dessin.h"
 #include "Chargement.h"
@@ -393,6 +394,8 @@ protected:
         mTireur = -1;
         mAccumulateur = 0.0;
         mFile = reseau::FileEntrees{};
+        mEnvoyes.Vider(); mRecusParNumero.Vider();   // Codec.h : les numéros repartent de 1
+        mAccuse = 0;
         mPredicteur = effet::Predicteur{};
         mNumeroEntree = mNumeroInstantane = mDernierInstantane = mEntreeAppliquee = 0;
         mInstantanesRecus = 0;
@@ -688,8 +691,9 @@ protected:
                 mTransport.Envoyer(octets, n, false);
             }
             if (mMatch.pas % reseau::PAS_PAR_INSTANTANE == 0) {
-                const i32 n = reseau::EcrireInstantane(mMatch, ++mNumeroInstantane, mFile.dernierApplique,
-                                                       octets, reseau::TAILLE_MAX_MESSAGE);
+                // Delta depuis le dernier instantané que l'invité a acquitté, ou complet s'il n'y en a pas (D23).
+                const i32 n = reseau::EcrireInstantaneAuMieux(mMatch, ++mNumeroInstantane, mFile.dernierApplique, mAccuse,
+                                                              mEnvoyes, octets, reseau::TAILLE_MAX_MESSAGE);
                 mTransport.Envoyer(octets, n, false);
             }
         }
@@ -739,7 +743,10 @@ protected:
                     effet::LirePlan(p.octets, p.taille, mJeu.plans[1]);
                 } else if (type == (u32)reseau::TypeMessage::Entrees) {
                     reseau::MessageEntrees m;
-                    if (reseau::LireEntrees(p.octets, p.taille, m)) mFile.Recevoir(m);
+                    if (reseau::LireEntrees(p.octets, p.taille, m)) {
+                        mFile.Recevoir(m);
+                        if (m.instantaneRecu > mAccuse && m.instantaneRecu <= mNumeroInstantane) mAccuse = m.instantaneRecu;   // la référence du delta
+                    }
                 } else if (type == (u32)reseau::TypeMessage::Ping) {
                     // On renvoie le ping tel quel, en pong : l'invité mesure seul l'aller-retour.
                     u32 numero, heure;
@@ -759,7 +766,8 @@ protected:
                     return;
                 }
                 if (mEcran == Ecran::Attente) DemarrerMatch();
-            } else if (type == (u32)reseau::TypeMessage::Instantane && mEcran != Ecran::Attente) {
+            } else if ((type == (u32)reseau::TypeMessage::Instantane || type == (u32)reseau::TypeMessage::InstantaneDelta)
+                       && mEcran != Ecran::Attente) {
                 RecevoirInstantane(p);
             } else if (type == (u32)reseau::TypeMessage::Evenements && mEcran != Ecran::Attente) {
                 match::Evenement ev[match::MAX_EVENEMENTS];
@@ -789,7 +797,7 @@ protected:
     void RecevoirInstantane(const reseau::Paquet &p) {
         match::Match recu = mMatch;
         u32 numero = 0, appliquee = 0;
-        if (!reseau::LireInstantane(p.octets, p.taille, recu, numero, appliquee)) return;
+        if (!reseau::LireInstantaneAuMieux(p.octets, p.taille, mRecusParNumero, recu, numero, appliquee)) return;
         if (numero <= mDernierInstantane) return;   // en retard ou en double : déjà dépassé
         ++mInstantanesRecus;
 
@@ -1826,6 +1834,9 @@ private:
     reseau::Transport mTransport;
     NkVector<reseau::Paquet> mRecus;
     reseau::FileEntrees mFile;          // hôte : les entrées de l'invité
+    reseau::Historique mEnvoyes;        // hôte : les instantanés envoyés, références possibles du delta
+    reseau::Historique mRecusParNumero; // invité : les instantanés reçus, pour lire les deltas
+    u32 mAccuse = 0;                    // hôte : le dernier instantané que l'invité dit avoir reçu
     effet::Predicteur mPredicteur;     // invité : ses entrées pas encore jouées
     effet::Commande mDernieres[reseau::ENTREES_PAR_MESSAGE];
     u32 mNumeroEntree = 0, mNumeroInstantane = 0, mDernierInstantane = 0, mEntreeAppliquee = 0;

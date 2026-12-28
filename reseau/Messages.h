@@ -29,7 +29,8 @@ using u8  = unsigned char;
 
 // Change dès que la forme d'un message change : un invité d'une autre version est refusé.
 // 2 (S5) : un octet de plus par entrée (sprint, passe en l'air), et les messages Plan et Etat (effet/).
-constexpr u8 VERSION_PROTOCOLE = 2;
+// 3 (S5) : l'instantané delta (Codec.h, D23).
+constexpr u8 VERSION_PROTOCOLE = 3;
 
 // Plus petit que la charge utile d'un paquet NKNetwork (kNkMaxPayloadSize = 1380 octets).
 constexpr i32 TAILLE_MAX_MESSAGE = 1200;
@@ -51,6 +52,7 @@ enum class TypeMessage : u8 {
     AuRevoir   = 7,   // l'un ou l'autre quitte la partie
     Plan       = 8,   // invité -> hôte, canal fiable : son plan de jeu (effet/Reseau.h)
     Etat       = 9,   // hôte -> invité, tous les 6 pas : endurance, porteur... (effet/Reseau.h)
+    InstantaneDelta = 10,  // hôte -> invité, à la place d'Instantane quand une référence est acquittée (Codec.h)
 };
 
 // ---------------------------------------------------------------------------------------------
