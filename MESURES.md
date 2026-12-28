@@ -210,3 +210,35 @@ puis relance du jeu et touche 1.
 
 - Ce qui est perdu : moins de 5 s de jeu, et l'élan des joueurs (`effet/` repart de corps arrêtés).
 - Ce qui est gardé : le score, le temps de jeu, la mi-temps, les positions et le ballon.
+
+## S5 : réseau, instantané delta (28/12/2026, membre A, **boucle locale** 127.0.0.1, trois lancements)
+Même méthode que S3 : `JeuMeme hote --auto --mesure 4200`, puis 2 s après `JeuMeme invite 127.0.0.1 --auto --mesure 3600`.
+Sans `partie_en_cours.txt`, pour que chaque match parte du coup d'envoi. Lignes brutes : `mesures/mesures_hote.txt`
+et `mesures/mesures_invite.txt` (les trois dernières).
+
+| Sens | S3, instantané complet | S5, delta (D23), lancements 1 / 2 / 3 |
+| :--- | ---: | ---: |
+| hôte → invité, reçu par l'invité | 2 787 o/s | 1 554 / 1 594 / 1 618 o/s |
+| invité → hôte, envoyé par l'invité | 841 o/s | 1 078 / 1 078 / 1 078 o/s |
+
+| Lancement | Images | Moyenne | Pire | > 33 ms | Aller-retour moyen / pire | Instantanés reçus / pas joués |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1, hôte | 3 560 | 16,81 ms | 63,45 ms | 18 | | |
+| 1, invité | 3 566 | 16,72 ms | 111,07 ms | 5 | 40,5 / 82,2 ms | 1 193 / 3 585 |
+| 2, hôte | 3 571 | 16,69 ms | 45,95 ms | 5 | | |
+| 2, invité | 3 566 | 16,65 ms | 18,33 ms | 0 | 40,5 / 67,3 ms | 1 188 / 3 570 |
+| 3, hôte | 3 578 | 16,69 ms | 39,81 ms | 2 | | |
+| 3, invité | 3 567 | 16,69 ms | 35,74 ms | 2 | 36,4 / 50,5 ms | 1 190 / 3 579 |
+
+- De l'hôte vers l'invité : 1 554 à 1 618 o/s au lieu de 2 787, soit **42 à 44 % de moins**. La simulation hors du jeu
+  de D23 annonçait environ 1 600 o/s : c'est ce qu'on mesure.
+- Toujours 20 instantanés par seconde (1 188 à 1 193 pour environ 3 580 pas), aucune perte en boucle locale.
+- De l'invité vers l'hôte : 1 078 o/s au lieu de 841. Ce sens n'a pas changé avec le delta (les messages d'entrées
+  ont pris un octet de plus en S5, voir Messages.h version 2).
+- Hors du jeu (`tests/test_codec.cpp`, regles/ seules, un match entier) : 46,7 octets par instantané en moyenne au
+  lieu de 139 ; avec 25 % de messages perdus et mélangés, chaque instantané lu est exact.
+- **Pas expliqué** : des images au-delà de 33 ms (18 puis 5 puis 2 côté hôte), alors qu'il n'y en avait aucune
+  en S2-S3. Elles diminuent d'un lancement à l'autre, et la préparation des textures et des glyphes prend 643 à 759 ms
+  (459 à 490 ms le 20/12), comme au zip de test : cela fait penser à la machine plutôt qu'au delta. À remesurer
+  machine au calme.
+- L'hôte s'arrête vers 3 570 images au lieu de 4 200 : il quitte quand l'invité a fini ses 3 600.
