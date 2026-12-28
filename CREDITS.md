@@ -3,7 +3,7 @@
 Tout ce que l'équipe n'a pas fait elle-même, avec sa source.
 
 ## Outils
-- moi et mon coequipiers
+- NLOMO ONANA BRUNO et YOUBISSI NGATCHEUSSI DELYS
   
   'écriture de regles/Regles.h, des tests
   (test_dix_pas.cpp, test_passe_tir.cpp), des scripts de tests et de MatchQuartier.jenga
@@ -23,10 +23,10 @@ Tout ce que l'équipe n'a pas fait elle-même, avec sa source.
   (`NkEmbeddedFontId::Inter`), utilisée pour tout le texte du jeu. Aucun fichier de police ajouté au dépôt.
 
 ## Images et sons
-- `ressources/planches/*.png` : fabriquées par notre programme `outils/fabrique_planches.cpp` (membre B,
+- `ressources/planches/*.png` : fabriquées par notre programme `outils/fabrique_planches.cpp` (membre NLOMO ONANA BRUNO,
   20/12/2026). Aucune image venue d'ailleurs.
 - `ressources/sons/*.wav` (sifflets, frappe, passe, tacle, chute, but, foule, musique du menu) : synthétisés par
-  notre programme `outils/fabrique_sons.cpp` (membre B, 20/12/2026). Aucun son venu d'ailleurs.
+  notre programme `outils/fabrique_sons.cpp` (membre NLOMO ONANA BRUNO, 20/12/2026). Aucun son venu d'ailleurs. mais nous aspirons pour une meilleurs immersion a le faire
 
 ## Bibliothèques liées dans le programme (26/12/2026, D12)
 - **libstdc++ et libgcc** (GCC, Free Software Foundation) : GPL 3 avec la GCC Runtime Library Exception.
@@ -40,19 +40,9 @@ Tout ce que l'équipe n'a pas fait elle-même, avec sa source.
 - La jauge de tir, le plan de jeu et la place des boutons sur la manette suivent les habitudes des jeux de football
   sur console. Aucun nom, image, son, menu ni code de ces jeux. Les surnoms des footballeurs sont inventés.
 
-## (membre A) (YOUBISSI NGATCHEUSSI DAVID 25P921)
-- j'ai procédé à l'écriture de la sauvegarde de la partie (`regles/Sauvegarde.h`,
-  `tests/test_sauvegarde.cpp`, `FORMAT.md`, D21, sauvegarde et reprise dans `ecran/NkCanvasGUIApp.cpp`).
-  Relu, testé et repris ensuite par moi
+- Les mesures viennent toutes de lancements réels sur la machine du membre NLOMO ONANA BRUNO .
 
-## Aide d'une IA (membre B)
-**Claude (Anthropic), dans Claude Code**, à la demande du membre B (NLOMO ONANA BRUNO EDIN ZAMBA, 25P937). Le membre B
-a choisi ce qu'il fallait faire, joué, signalé ce qui n'allait pas et décidé ; l'IA a écrit l'essentiel du code et le
-premier jet des documents :
-- 20/12/2026, S1 à S4 : `ecran/`, `son/`, `reseau/` (messages, transport dans un fil, prédiction), `outils/`,
-  `essais/essai_reseau.cpp`, leurs tests, le kit `BRUNO-NKSonReseau`, `MESURES.md` et les décisions D7 à D11.
-- 26/12/2026, S4 et S5 : le zip autonome, `ia/` (adversaire à cinq niveaux), `effet/` (physique, jauge, plan de jeu,
-  penalty), `manettes/`, la fenêtre redimensionnable, la caméra, les menus, leurs tests, les deux corrections proposées
-  dans `moteur/`, et les décisions D12 à D20.
-
-Les mesures viennent toutes de lancements réels sur la machine du membre B.
+## Aide d'une IA (membre A)
+- Claude (Anthropic), 26/12/2026 : aide à l'écriture de la sauvegarde de la partie (`regles/Sauvegarde.h`,
+  `tests/test_sauvegarde.cpp`, `FORMAT.md`, D21, sauvegarde et reprise dans `ecran/NkCanvasGUIApp.cpp`) et de D22.
+  Relu, testé et repris par le membre A.
